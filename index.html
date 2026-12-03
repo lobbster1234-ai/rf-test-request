@@ -17,12 +17,31 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Microsoft Jhe
 button{font:inherit}
 
 /* 頂部 */
-header.top{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+/* 頂部不換行：標題｜Project 等欄位｜右邊兩排按鈕；寬度不夠時 Project／RD 輸入框縮窄 */
+header.top{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);padding:10px 24px;display:flex;flex-wrap:nowrap;gap:18px;align-items:flex-start}
+header.top .ttl{display:flex;align-items:center;gap:10px;margin-top:18px;flex-shrink:0;white-space:nowrap}
 header.top h1{font-size:17px;margin:0}
 .band{background:var(--accent);color:#fff;border-radius:6px;padding:1px 10px;font-weight:700;font-size:13px}
-.meta{display:flex;gap:10px;flex-wrap:wrap}
-.meta label{display:flex;flex-direction:column;font-size:11px;color:var(--muted)}
-.meta input{font:inherit;font-size:13px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;width:150px}
+.meta{display:flex;gap:10px;flex-wrap:nowrap;flex:0 1 auto;min-width:0}
+.meta label{display:flex;flex-direction:column;font-size:11px;color:var(--muted);flex:0 1 150px;min-width:70px}
+.meta label.fix-date{flex:0 0 118px}
+.meta label.fix-rev{flex:0 0 64px}
+.meta input{font:inherit;font-size:13px;padding:3px 8px;border:1px solid var(--line);border-radius:6px;width:100%;min-width:0}
+.tools2{display:flex;align-items:center;gap:8px;margin-top:15px;flex-shrink:0}
+.tools2 .row{display:flex;gap:8px;align-items:center}
+.tools2 .sep{width:1px;height:20px;background:var(--line);margin:0 2px}
+.tools2 .btn{padding:6px 12px}
+/* 匯入時的選擇視窗 */
+.modal-bg{position:fixed;inset:0;background:rgba(20,30,50,.35);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--card);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.2);width:min(460px,100%);padding:20px 22px}
+.modal h3{margin:0 0 4px;font-size:16px}
+.modal .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+.modal .choice{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;margin-bottom:10px;cursor:pointer;font:inherit}
+.modal .choice:hover{border-color:var(--accent)}
+.modal .choice b{display:block;color:var(--accent);font-size:14px}
+.modal .choice span{font-size:12px;color:var(--muted)}
+.modal .warnline{font-size:12px;color:var(--warn);margin:4px 0 12px}
+.modal .foot{text-align:right}
 .spacer{flex:1}
 .btn{font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px;cursor:pointer;white-space:nowrap}
 .btn:hover{border-color:var(--accent);color:var(--accent)}
@@ -56,6 +75,18 @@ nav.side.free{position:static}   /* 總覽頁不跟著捲，看明細時不會�
 .grp-head .cnt{font-size:11px;font-weight:500;color:#fff;background:var(--accent);border-radius:999px;padding:1px 8px}
 .item.sub{padding:7px 8px;border-radius:8px}
 .item.sub.on{background:var(--accent-soft);border-color:transparent;box-shadow:none}
+/* 側欄頻段切換下方的天線數選單 */
+.antsel{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;font-size:13px;font-weight:600;color:var(--ink)}
+.antsel select{font:inherit;font-weight:400;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
+.antsel .hint{font-weight:400;font-size:12px;color:var(--muted)}
+/* Follow Platform：Mode／Rate 顯示「Follow Platform」、頻道整塊灰掉 */
+.fpx{display:inline-block;padding:5px 10px;border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:13px;background:#f6f7f9}
+.step.fp-off{opacity:.75;background:#f6f7f9}
+.fp-note{color:var(--muted);font-size:13px;padding:4px 2px}
+/* 側欄第 2 組起的垃圾桶＝刪除這一組 */
+.item .trash{flex:0 0 auto;display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:6px;color:#9aa3b2;cursor:pointer}
+.item .trash:hover{color:#d23c3c;background:#fdecec}
+.item .trash svg{width:15px;height:15px}
 .gno{font-weight:600;margin-right:6px}
 .mtag{font-family:Consolas,ui-monospace,monospace;font-size:11px;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 6px;margin-right:4px}
 .item.sub.on .mtag{background:#fff}
@@ -174,21 +205,30 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 </head>
 <body>
 <header class="top">
-  <h1>RF 測試需求填寫</h1><span class="band" id="h-band"></span>
+  <div class="ttl"><h1>RF 測試需求填寫</h1><span class="band" id="h-band"></span></div>
   <div class="meta">
     <label>Project<input id="m-project" placeholder="專案編號"></label>
     <label>RD 填寫人<input id="m-rd"></label>
-    <label>日期<input id="m-date" type="date" readonly title="自動填今天，不能改"></label>
-    <label>Revision<input id="m-rev" style="width:64px"></label>
+    <label class="fix-date">日期<input id="m-date" type="date" readonly title="自動填今天，不能改"></label>
+    <label class="fix-rev">Revision<input id="m-rev"></label>
   </div>
   <div class="spacer"></div>
-  <button class="btn" id="b-open" title="選之前下載的 zip、JSON 或需求表 Excel，載入後改版">開啟舊檔</button>
+  <div class="tools2">
+    <div class="row">
+      <button class="btn" id="b-open" title="開啟草稿、舊版或別的專案檔案">匯入</button>
+      <button class="btn" id="b-save" title="填到一半先存成檔案，之後按「匯入」選這個檔案接著填（不用填完、不會改版次）">存草稿</button>
+      <button class="btn primary" id="b-export" title="到總覽頁下載需求表 Excel 或儀器檔案">匯出</button>
+      <span class="sep"></span>
+      <button class="btn" id="b-check" title="MT 用：選 RD 給的 zip 或需求表 Excel，檢查需求表有沒有被改過">檢查需求表（MT）</button>
+      <span class="sep"></span>
+      <button class="btn" id="b-tpl" title="重新填回範本">重填範本</button>
+      <button class="btn" id="b-clear">清空</button>
+    </div>
+  </div>
   <input type="file" id="f-open" accept=".zip,.json,.xlsx" hidden>
-  <button class="btn" id="b-check" title="MT 用：選 RD 給的 zip 或需求表 Excel，檢查需求表有沒有被改過">檢查需求表</button>
   <input type="file" id="f-check" accept=".zip,.xlsx" hidden>
-  <button class="btn" id="b-tpl" title="重新填回 NEW 範本">套用範本</button>
-  <button class="btn" id="b-clear">清空</button>
 </header>
+<div id="modal"></div>
 
 <div id="notice"></div>
 <div class="layout">
@@ -347,13 +387,25 @@ const groupNo = pid => groupsOf(pid).indexOf(pid) + 1;
 const pageName = pid => titleOf(pid) + (groupsOf(pid).length > 1 ? `（第 ${groupNo(pid)} 組）` : "");
 const pagesIn = band => PAGES.filter(p => bandOf(p) === band);
 const titleOf = pid => secOf(pid).titles?.[bandOf(pid)] ?? secOf(pid).title;
+// 天線數（三個頻段共用）：決定每個測項的 Chain 有幾格（Chain 0～ANT-1），預設 4、最多 8
+let ANT = 4;
+const ANT_MAX = 8;
+const okAnt = n => Number.isInteger(n) && n >= 1 && n <= ANT_MAX;
+// 把 Chain 勾選調成 ANT 格：多出來的新 Chain 預設勾、超出的拿掉；TX BF 固定全測
+function fitChains(chains, key){
+  const ch = Array.from({length:ANT}, (_, j) => Array.isArray(chains) && j < chains.length ? !!chains[j] : true);
+  return key === "bf" ? ch.map(() => true) : ch;
+}
 function blankSec(pid, o={}){
   const s = secOf(pid), v = {};
   s.fields.forEach(f => v[f.k] = o.v?.[f.k] ?? (f.type==="yn" ? "Y" : ""));
   const bw = {};
   BWS.forEach(b => bw[b] = {chs:o.chs?.[b] ?? [], ov:o.ov?.[b] ?? {}});
+  // Chain 依天線數，預設全勾；TX BF 固定全測
+  const ch = fitChains(o.chains, s.key);
   return {band:bandOf(pid), mode:o.mode ?? "EHT", rate:o.rate ?? (s.auto ? "auto" : "MCS13"),
-          chains:s.key === "bf" || !o.chains ? [true,true,true,true] : o.chains, dirs:o.dirs ?? {TX:true,RX:true}, v, bw,   // Chain 預設全勾；TX BF 固定全測
+          chains:ch, dirs:o.dirs ?? {TX:true,RX:true}, v, bw,
+          fp:s.key === "cal" && !!o.fp,   // Follow Platform：Tx 校正依平台 BDF 內建頻點（只有 Calibrate Power）
           on:Object.fromEntries((s.toggles || []).map(g => [g.k, g.keys.some(k => v[k] !== "" || BWS.some(b => (bw[b].ov[k] ?? "") !== ""))]))};
 }
 // 用本地時間，不用 toISOString（那是 UTC，台灣早上 8 點前會變成前一天）
@@ -365,7 +417,7 @@ function blankState(){
   return {meta:{project:"",rd:"",date:today(),rev:"R0A",history:[],change:"",fromOld:false},
           sec:Object.fromEntries(BASE_PAGES.map(p=>[p,blankSec(p)]))};
 }
-// NEW 範本：第一次打開、或按「套用範本」時填入；Project／姓名不帶
+// NEW 範本：第一次打開、或按「重填範本」時填入；Project／姓名不帶
 const TPL_C5 = {20:[36,60,100,132,149], 40:[38,62,102,134,151], 80:[42,58,106,138,155], 160:[50,114]};
 const TPL_C6 = {20:[13,37,69,101,133,165,201], 40:[11,43,75,107,139,171,203], 80:[23,55,87,119,151,167,199],
                 160:[15,47,79,111,143,175,207], 320:[31,63,95,127,159,191]};
@@ -406,7 +458,7 @@ const usedBws = d => bwsOf(d.band, d.mode).filter(b => d.bw[b].chs.length);
 // 目前 Mode 不支援、但之前有選頻道的頻寬（不列入輸出，改回支援的 Mode 會恢復）
 const hiddenBws = d => BWS.filter(b => !bwsOf(d.band, d.mode).includes(b) && d.bw[b].chs.length);
 function hiddenNote(d){
-  const h = hiddenBws(d);
+  const h = d.fp ? [] : hiddenBws(d);
   return h.length ? `${d.mode} 不支援 ${h.map(b=>b+" MHz").join("、")}，原本選的頻道（${h.map(b=>`${b}M：${[...d.bw[b].chs].sort((x,y)=>x-y).join(", ")}`).join("；")}）暫時不列入；改回支援的 Mode 就會恢復` : "";
 }
 const chainsOf = d => d.chains.map((c,j)=>c?j:null).filter(x=>x!==null);
@@ -419,6 +471,7 @@ const isOv = (d,b,k) => d.bw[b].ov[k] !== undefined && d.bw[b].ov[k] !== "";
 const ovCount = (d,b) => Object.values(d.bw[b].ov).filter(x=>x!==""&&x!=null).length;
 function pointsOf(pid){
   const d = state.sec[pid], s = secOf(pid), pts = [];
+  if (d.fp) return [{b:null, ch:null, dir:null, v:{...d.v}, fp:true}];   // Follow Platform：整個頻段算一筆，頻點跟平台走
   const dirs = s.dir ? ["TX","RX"].filter(x=>d.dirs[x]) : [null];
   for (const b of usedBws(d)) for (const ch of [...d.bw[b].chs].sort((x,y)=>freqOf(d.band,x)-freqOf(d.band,y))) for (const dir of dirs)   // 照頻率排（6G ch2 比 ch1 低）
     pts.push({b, ch, dir, v:effV(d,b)});
@@ -427,7 +480,7 @@ function pointsOf(pid){
 // 沒選頻道、也沒填任何規格 = 還沒開始（視為不測，不算錯）
 function untouched(pid){
   const d = state.sec[pid];
-  return !usedBws(d).length && secOf(pid).fields.every(f => f.type==="yn" || d.v[f.k]==="");
+  return !d.fp && !usedBws(d).length && secOf(pid).fields.every(f => f.type==="yn" || d.v[f.k]==="");
 }
 
 /* ---------- 驗證 ---------- */
@@ -437,19 +490,20 @@ function validate(pid){
   const bad = (m, ...ks) => { errs.push(m); ks.forEach(k=>marks.add(k)); };
   if (s.dir && !d.dirs.TX && !d.dirs.RX) bad("至少要勾一個方向", "dirs");
   if (!d.chains.some(Boolean)) bad("至少要勾一個 Chain", "chains");
-  const bws = usedBws(d);
+  // Follow Platform：不用選頻道，規格選填（只檢查有填的對不對）
+  const bws = d.fp ? [null] : usedBws(d);
   if (!bws.length) { bad("還沒選任何頻道", "chs"); return {errs, marks}; }
-  for (const f of s.fields) if (f.req && d.v[f.k] === "" && bws.some(b => !isOv(d,b,f.k))) bad(`${f.label} 必填`, "v:"+f.k);
+  if (!d.fp) for (const f of s.fields) if (f.req && d.v[f.k] === "" && bws.some(b => !isOv(d,b,f.k))) bad(`${f.label} 必填`, "v:"+f.k);
   for (const b of bws) {
-    const v = effV(d,b), where = k => isOv(d,b,k) ? `ov:${b}:${k}` : "v:"+k;
+    const v = b == null ? {...d.v} : effV(d,b), where = k => b != null && isOv(d,b,k) ? `ov:${b}:${k}` : "v:"+k, at = b == null ? "" : `${b}MHz：`;
     for (const [lo,hi] of s.pairs || []) {
       const A = v[lo], B = v[hi], L = s.fields.find(f=>f.k===lo).label.replace(/下限$/,"");
-      if ((A==="") !== (B==="")) bad(`${b}MHz：${L}上下限要成對填寫`, where(A===""?lo:hi));
-      else if (A!=="" && Number(A) > Number(B)) bad(`${b}MHz：${L}下限大於上限`, where(lo), where(hi));
+      if ((A==="") !== (B==="")) bad(`${at}${L}上下限要成對填寫`, where(A===""?lo:hi));
+      else if (A!=="" && Number(A) > Number(B)) bad(`${at}${L}下限大於上限`, where(lo), where(hi));
     }
     // 百分比欄位只能 0～100
     for (const f of s.fields) if (f.range && v[f.k] !== "" && (Number(v[f.k]) < f.range[0] || Number(v[f.k]) > f.range[1]))
-      bad(`${isOv(d,b,f.k) ? b+"MHz：" : ""}${f.label} 要在 ${f.range[0]}～${f.range[1]} ${f.unit} 之間`, where(f.k));
+      bad(`${b != null && isOv(d,b,f.k) ? b+"MHz：" : ""}${f.label} 要在 ${f.range[0]}～${f.range[1]} ${f.unit} 之間`, where(f.k));
     if (s.atLeastOne && s.atLeastOne.every(k => v[k] === "")) bad(`至少要填一個測項規格`, ...s.atLeastOne.map(k=>"v:"+k));
   }
   return {errs:[...new Set(errs)], marks};
@@ -477,8 +531,8 @@ function renderSide(){
       ${groupsOf(pid).map(groupItem).join("")}</div>`;
     const s = secOf(pid), n = pointsOf(pid).length, e = validate(pid).errs.length, u = untouched(pid);
     return `<button class="item${cur===pid?" on":""}" data-go="${pid}">${statusIc(pid)}
-      <span class="nm">${titleOf(pid)}<small>${u?"未填（不測）":e?`${e} 個問題`:s.desc}</small></span>
-      <span class="n">${u?"":n}</span></button>`;
+      <span class="nm">${titleOf(pid)}<small>${u?"未填（不測）":e?`${e} 個問題`:state.sec[pid].fp?"Follow Platform":s.desc}</small></span>
+      <span class="n">${u||state.sec[pid].fp?"":n}</span></button>`;
   };
   const statusIc = pid => untouched(pid)
     ? (ui.backup[pid] ? `<span class="ic todo" data-toggle="${pid}" title="點一下恢復剛才清空的內容"></span>` : `<span class="ic todo"></span>`)
@@ -486,10 +540,11 @@ function renderSide(){
   const groupItem = pid => {
     const n = pointsOf(pid).length, e = validate(pid).errs.length, u = untouched(pid), d = state.sec[pid];
     return `<button class="item sub${cur===pid?" on":""}${ui.justAdded === pid ? " new" : ""}" data-go="${pid}">${statusIc(pid)}
-      <span class="nm"><span class="gno">第 ${groupNo(pid)} 組</span><span class="mtag">${esc(d.mode)}</span><span class="mtag">${esc(d.rate)}</span>${ui.justAdded === pid ? `<span class="newtag">新增</span>` : ""}<small>${u ? "未填" : e ? `${e} 個問題` : `${n} 個測試點`}</small></span></button>`;
+      <span class="nm"><span class="gno">第 ${groupNo(pid)} 組</span><span class="mtag">${esc(d.mode)}</span><span class="mtag">${esc(d.rate)}</span>${ui.justAdded === pid ? `<span class="newtag">新增</span>` : ""}<small>${u ? "未填" : e ? `${e} 個問題` : `${n} 個測試點`}</small></span>${groupsOf(pid).length > 1 ? `<span class="trash" data-delside="${pid}" title="刪除這一組"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></span>` : ""}</button>`;
   };
   const cnt = b => pagesIn(b).reduce((a,p)=>a+pointsOf(p).length,0);
-  const tabs = `<div class="bandtabs">${BAND_KEYS.map(b=>`<button data-band="${b}" class="${b===band?"on":""}">${b}<small>${cnt(b)||""}</small></button>`).join("")}</div>`;
+  const tabs = `<div class="bandtabs">${BAND_KEYS.map(b=>`<button data-band="${b}" class="${b===band?"on":""}">${b}<small>${cnt(b)||""}</small></button>`).join("")}</div>
+    <label class="antsel" title="三個頻段共用；每個測項的 Chain 會跟著變">天線數<select id="ant">${Array.from({length:ANT_MAX}, (_, i) => `<option value="${i+1}"${i+1===ANT?" selected":""}>${i+1}</option>`).join("")}</select><span class="hint">Chain ${ANT > 1 ? `0～${ANT-1}` : "0"}</span></label>`;
   const html = groups.map(([t,g]) => `<div class="side-t">${t}</div>` + pagesIn(band).filter(p=>secOf(p).group===g).map(item).join("")).join("");
   const errN = PAGES.reduce((a,p)=>a+validate(p).errs.length,0);
   const total = PAGES.reduce((a,p)=>a+pointsOf(p).length,0);
@@ -544,22 +599,27 @@ function renderMain(){
     <div class="step"><div class="step-t"><span class="no">1</span><h3>測試條件</h3></div>
       <div class="fields">
         ${s.dir?`<label class="fld">方向<span class="checks" data-k="dirs">${["TX","RX"].map(x=>`<label><input type="checkbox" data-dir="${x}"${d.dirs[x]?" checked":""}>${x}</label>`).join("")}</span></label>`:""}
-        <label class="fld">802.11 Mode<span class="in"><select data-k="mode">${opts(Object.keys(BANDS[d.band].modes),d.mode)}</select></span></label>
-        <label class="fld">Rate<span class="in"><select data-k="rate">${opts(rateList(pid,d.mode),d.rate)}</select></span></label>
+        ${s.key === "cal" && pid === baseOf(pid) ? `<label class="fld">Follow Platform<span class="checks"><label title="高通平台的 Tx 校正依 BDF 內建頻點和速率執行，不用選 Mode／Rate／頻道"><input type="checkbox" data-fp${d.fp?" checked":""}>依平台 BDF 內建頻點</label></span></label>` : ""}
+        ${d.fp
+          ? `<label class="fld off">802.11 Mode<span class="in"><span class="fpx">Follow Platform</span></span></label><label class="fld off">Rate<span class="in"><span class="fpx">Follow Platform</span></span></label>`
+          : `<label class="fld">802.11 Mode<span class="in"><select data-k="mode">${opts(Object.keys(BANDS[d.band].modes),d.mode)}</select></span></label>
+        <label class="fld">Rate<span class="in"><select data-k="rate">${opts(rateList(pid,d.mode),d.rate)}</select></span></label>`}
         <label class="fld">Chain<span class="checks" data-k="chains">${d.chains.map((c,j)=>`<label><input type="checkbox" data-chain="${j}"${c?" checked":""}${s.key==="bf"?" disabled":""}>${j}</label>`).join("")}</span></label>
       </div>
-      <div class="grp-tools">${pid !== baseOf(pid) ? `<button class="link danger" data-delgroup>刪除這一組</button>` : ""}<button class="link" data-addgroup title="同一個測項要用不同的 Mode／Rate／Chain 時，新增一組">＋ 新增一組條件（不同 Mode／Rate）</button></div></div>
+      ${d.fp ? "" : `<div class="grp-tools">${groupsOf(pid).length > 1 ? `<button class="link danger" data-delgroup>刪除這一組</button>` : ""}<button class="link" data-addgroup title="同一個測項要用不同的 Mode／Rate／Chain 時，新增一組">＋ 新增一組條件（不同 Mode／Rate）</button></div>`}</div>
 
-    <div class="step"><div class="step-t"><span class="no">2</span><h3>規格</h3>${s.specHint?`<span class="hint">${s.specHint}</span>`:""}</div>
+    <div class="step"><div class="step-t"><span class="no">2</span><h3>規格</h3>${d.fp ? `<span class="hint">Follow Platform：選填，知道就填</span>` : s.specHint?`<span class="hint">${s.specHint}</span>`:""}</div>
       ${(s.rows || [[...s.fields.map(f=>f.k), "@derived"]]).map(row => `<div class="fields">${row.map(k => k === "|" ? `<span class="fgap"></span>` : k === "@derived"
           ? (s.derived ? `<span class="derived" data-derived>${s.derived(d.v)}</span>` : "")
           : (f => togHtml(s, f, d) + fieldHtml(f, k=>d.v[k], k=>"v:"+k, ()=>null, d))(s.fields.find(f => f.k === k))).join("")}</div>`).join("")}
       </div>
 
-    <div class="step" data-k="chs"><div class="step-t"><span class="no">3</span><h3>頻道</h3><span class="hint">點一下那一行就能展開選頻道，頻率自動對應</span></div>
+    ${d.fp ? `<div class="step fp-off"><div class="step-t"><span class="no">3</span><h3>頻道</h3></div>
+      <div class="fp-note">Follow Platform：頻點依平台 BDF 內建，不用選。取消勾選就會恢復原本選的頻道。</div></div>`
+    : `<div class="step" data-k="chs"><div class="step-t"><span class="no">3</span><h3>頻道</h3><span class="hint">點一下那一行就能展開選頻道，頻率自動對應</span></div>
       ${hiddenNote(d) && ui.dismiss[pid]!==hiddenNote(d)?`<div class="hidden-note"><span>⚠ ${esc(hiddenNote(d))}</span><button class="x" data-dismiss title="關閉提示">×</button></div>`:""}
       ${bwsOf(d.band,d.mode).map(b=>bwHtml(pid,b)).join("")}
-    </div>
+    </div>`}
 
     <div class="pager">
       <span>${prev?`<button class="btn" data-go="${prev}">← ${pageName(prev)}</button>`:""}</span>
@@ -628,9 +688,9 @@ function renderOverview(){
     const bws = usedBws(d);
     const ov = bws.filter(b=>ovCount(d,b)).map(b=>`${b}M：`+Object.entries(d.bw[b].ov).filter(([,x])=>x!=="").map(([k,x])=>`${s.fields.find(f=>f.k===k).label} ${esc(x)}`).join("、"));
     return `<tr><td><b>${pageName(p)}</b><div class="sm">${s.desc}</div></td>
-      <td class="nw">${s.dir?["TX","RX"].filter(x=>d.dirs[x]).join("/")+" · ":""}${esc(d.mode)} · ${esc(d.rate)}<div class="sm">Chain ${chainsOf(d).join(",")}</div></td>
-      <td>${specSummary(s,d.v)}${ov.length?`<div class="sm" style="color:var(--warn)">例外 ${ov.join("；")}</div>`:""}${hiddenNote(d)?`<div class="sm" style="color:var(--warn)">⚠ ${esc(hiddenNote(d))}</div>`:""}</td>
-      <td class="nw">${bws.map(b=>`<div class="chline"><b>${b}M</b>${esc([...d.bw[b].chs].sort((x,y)=>x-y).join("  "))}</div>`).join("")}</td>
+      <td class="nw">${s.dir?["TX","RX"].filter(x=>d.dirs[x]).join("/")+" · ":""}${d.fp ? "Follow Platform" : `${esc(d.mode)} · ${esc(d.rate)}`}<div class="sm">Chain ${chainsOf(d).join(",")}</div></td>
+      <td>${specSummary(s,d.v) || (d.fp ? `<span class="sm">（未填，選填）</span>` : "")}${!d.fp&&ov.length?`<div class="sm" style="color:var(--warn)">例外 ${ov.join("；")}</div>`:""}${hiddenNote(d)?`<div class="sm" style="color:var(--warn)">⚠ ${esc(hiddenNote(d))}</div>`:""}</td>
+      <td class="nw">${d.fp ? `<span class="sm">依平台 BDF 頻點</span>` : ""}${(d.fp ? [] : bws).map(b=>`<div class="chline"><b>${b}M</b>${esc([...d.bw[b].chs].sort((x,y)=>x-y).join("  "))}</div>`).join("")}</td>
       <td class="mono">${pointsOf(p).length}</td></tr>`;
   };
   // 點頻段那一行就收合／展開
@@ -826,8 +886,11 @@ ${[5,6,7,8].map(f => `<xf numFmtId="0" fontId="0" fillId="${f}" borderId="1" xfI
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
 
 // 一個頻段頁（或 Throughput 頁）：有資料的區塊依序往下排，區塊之間空一列
-function bandSheet(title, rows, keys){
+// Chain 欄數＝天線數（舊檔沒記天線數＝4，重產的 Excel 跟以前一模一樣，檢查需求表不受影響）
+const antOf = o => okAnt(Number(o.antennas)) ? Number(o.antennas) : 4;
+function bandSheet(title, rows, keys, nch){
   const sh = xlSheet(); let r = 0;
+  const COMMON = [...XL_COMMON.slice(0, 5), ...Array.from({length:nch}, (_, k) => `Chain ${k}`)];
   sh.set(r, 1, title, 1); r += 2;
   for (const key of keys) {
     const list = rows.filter(x => x.test_key === key); if (!list.length) continue;
@@ -838,7 +901,7 @@ function bandSheet(title, rows, keys){
     const hs = sec.ver ? 3 : 2, vs = sec.ver && !sec.vYellow ? 8 : 7;   // 表頭色、V 的底色
     // 表頭：兩層的上層橫向合併；單層的在兩層區塊裡上下合併
     let c = 1;
-    for (const t of [...XL_COMMON, ...head]) {
+    for (const t of [...COMMON, ...head]) {
       if (Array.isArray(t)) {
         sh.set(r, c, t[0], 4);
         t[1].forEach((sub, k) => { if (k) sh.set(r, c + k, "", 4); sh.set(r + 1, c + k, sub, 4); });
@@ -852,8 +915,9 @@ function bandSheet(title, rows, keys){
     // 資料列：一個頻道一列（Throughput 是一個方向一列）；test item 欄整塊合併
     const label = sec.label ?? list[0].test;
     list.forEach((x, i) => {
-      const vals = [key === "tp" ? (x.direction === "TX" ? "Tx" : "Rx") : (i ? "" : label), xlMode(x), x.channel, x.freq_mhz, xlRate(x),
-        ...[0,1,2,3].map(k => x.chains.includes(k) ? "V" : ""), ...cols.flatMap(([, f]) => f(x))];
+      const fp = x.follow_platform;   // Follow Platform：頻點、Rate 跟平台走
+      const vals = [key === "tp" ? (x.direction === "TX" ? "Tx" : "Rx") : (i ? "" : label), fp ? "Follow Platform" : xlMode(x), fp ? "Follow BDF" : x.channel, fp ? "" : x.freq_mhz, fp ? "Follow Platform" : xlRate(x),
+        ...[...Array(nch).keys()].map(k => x.chains.includes(k) ? "V" : ""), ...cols.flatMap(([, f]) => f(x))];
       vals.forEach((v, j) => sh.set(r + i, 1 + j, v ?? "", j === 0 ? 6 : v === "V" ? vs : 5));
     });
     if (key !== "tp") sh.merge(r, 1, r + list.length - 1, 1);
@@ -873,12 +937,14 @@ function buildXlsx(o){
   cl.forEach((h, i) => [h.rev, h.date, h.change, h.rd].forEach((v, j) => cv.set(6 + i, 1 + j, v || "", 5)));
   sheets.push(["Cover", sheetXml(cv, [3, 18, 18, 60, 18], 80)]);
   const w = [3, 30, 14, 10, 13, 18, 9, 9, 9, 9, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15];
+  const nch = antOf(o);
+  const wOf = () => [...w.slice(0, 6), ...Array(nch).fill(9), ...w.slice(10), ...Array(Math.max(0, nch - 4)).fill(15)];   // Chain 欄都是窄欄
   for (const b of BAND_KEYS) {
     const rows = o.rows.filter(x => x.band === b && x.test_key !== "tp");
-    if (rows.length) sheets.push([b, sheetXml(bandSheet(`${o.project || ""} RF MFG Request - ${b}`.trim(), rows, ["cal","bf","rxcal","tx","per"]), w, 55)]);
+    if (rows.length) sheets.push([b, sheetXml(bandSheet(`${o.project || ""} RF MFG Request - ${b}`.trim(), rows, ["cal","bf","rxcal","tx","per"], nch), wOf(), 55)]);
   }
   const tp = o.rows.filter(x => x.test_key === "tp");
-  if (tp.length) sheets.push(["Throughput", sheetXml(bandSheet("Throughput", tp, ["tp"]), w, 67)]);
+  if (tp.length) sheets.push(["Throughput", sheetXml(bandSheet("Throughput", tp, ["tp"], nch), wOf(), 67)]);
   const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const NS = "http://schemas.openxmlformats.org", REL = `${NS}/officeDocument/2006/relationships`;
   const files = [
@@ -910,8 +976,8 @@ function detailTables(){
     const s = secOf(p), d = state.sec[p];
     return `<div style="margin:10px 0 4px;font-weight:700">${d.band} · ${pageName(p)}</div><table class="detail"><thead><tr><th>#</th>${s.dir?"<th>方向</th>":""}<th>BW</th><th>Ch</th><th>Freq</th>
       ${s.fields.map(f=>`<th>${f.label}</th>`).join("")}</tr></thead><tbody>
-      ${pointsOf(p).map((t,i)=>`<tr><td>${i+1}</td>${s.dir?`<td>${t.dir}</td>`:""}<td>${t.b}</td><td>${esc(t.ch)}</td><td>${esc(freqOf(d.band,t.ch))}</td>
-        ${s.fields.map(f=>`<td class="${isOv(d,t.b,f.k)?"o":""}">${t.v[f.k]===""?"—":esc(t.v[f.k])}</td>`).join("")}</tr>`).join("")}
+      ${pointsOf(p).map((t,i)=>`<tr><td>${i+1}</td>${s.dir?`<td>${t.dir}</td>`:""}${t.fp ? `<td colspan="3">Follow Platform（依 BDF 頻點）</td>` : `<td>${t.b}</td><td>${esc(t.ch)}</td><td>${esc(freqOf(d.band,t.ch))}</td>`}
+        ${s.fields.map(f=>`<td class="${!t.fp&&isOv(d,t.b,f.k)?"o":""}">${t.v[f.k]===""?"—":esc(t.v[f.k])}</td>`).join("")}</tr>`).join("")}
       </tbody></table>`;
   }).join("");
 }
@@ -926,8 +992,9 @@ function buildOutput(){
       out.push({
         id:`${d.band}-${s.key.toUpperCase()}-${String(n).padStart(3,"0")}`, group:groupNo(pid),
         band:d.band, test_key:s.key, test:titleOf(pid), stage:s.stage, path:s.path, ...(s.dir?{direction:p.dir}:{}),
-        mode:d.mode, bandwidth_mhz:p.b, channel:p.ch, freq_mhz:freqOf(d.band,p.ch),
-        rate:d.rate, chains:chainsOf(d),
+        ...(p.fp ? {follow_platform:true, mode:null, bandwidth_mhz:null, channel:null, freq_mhz:null, rate:null}
+                 : {mode:d.mode, bandwidth_mhz:p.b, channel:p.ch, freq_mhz:freqOf(d.band,p.ch), rate:d.rate}),
+        chains:chainsOf(d),
         params:o.params, limits:o.limits
       });
     });
@@ -936,7 +1003,8 @@ function buildOutput(){
   return {schema:"rf-requirement/0.3", xlsx_format:XLSX_FORMAT, project:state.meta.project, revision:state.meta.rev,
           rd:state.meta.rd, date:state.meta.date, change_list:changeRows(),
           bands:BAND_KEYS.filter(b=>out.some(r=>r.band===b)), rows:out,
-          draft:{meta:state.meta, sec:state.sec}};   // 表單原始狀態：開啟舊檔時原樣還原（共同規格／例外分得清楚）
+          antennas:ANT,   // 天線數：需求表 Excel 的 Chain 欄數照這個（舊檔沒有＝4）
+          draft:{meta:state.meta, sec:state.sec, ant:ANT}};   // 表單原始狀態：開啟舊檔時原樣還原（共同規格／例外分得清楚）
 }
 
 /* ---------- 轉成儀器的 test flow（格式由儀器商固定，照儀器商範例檔） ----------
@@ -1002,8 +1070,11 @@ function toITest(o){
     const cal = rows.filter(isCal);
     if (cal.length) {
       L.push("//	以下為 RD 的 Calibrate Power 需求，請人工改成 QCA 校正指令");
-      for (const r of cal) { const p = powerLim(r);
-        for (const c of r.chains) L.push(`//	${r.freq_mhz}	${wtRate(r)}	CHAIN${c}	[${fmt(r.params.target_power_dbm)}][${fmt(p.lsl)}][${fmt(p.usl)}]`); }
+      const f = n => n == null ? "" : fmt(n);
+      for (const r of cal) { const p = powerLim(r) || {};
+        for (const c of r.chains) L.push(r.follow_platform
+          ? `//	Follow Platform（依 BDF 內建頻點）	CHAIN${c}	[${f(r.params.target_power_dbm)}][${f(p.lsl)}][${f(p.usl)}]`
+          : `//	${r.freq_mhz}	${wtRate(r)}	CHAIN${c}	[${f(r.params.target_power_dbm)}][${f(p.lsl)}][${f(p.usl)}]`); }
     }
     L.push("WT_CAL_END", "", ...(b === "2.4G" ? ["	WT_DELAY	3000", ""] : []));
     for (const r of rows) {
@@ -1069,6 +1140,13 @@ function toWtLimit(o){
   const {want, put} = limitWant();
   // Tx 排前面：校正和 Tx 的目標功率不同時，先寫 Tx 驗證的
   for (const r of [...o.rows].sort((a, b) => isTx(b) - isTx(a))) {
+    // Follow Platform 的校正沒有 Mode／Rate：只寫校正誤差（目標功率那格要看 Mode，跳過）
+    if (r.follow_platform) {
+      const p = powerLim(r)?.relative, B2 = WT_B2[r.band];
+      put(`WT_POWER_CAL_TOLERANCE_UP_${B2}`, null, p?.usl, "min");
+      put(`WT_POWER_CAL_TOLERANCE_LOW_${B2}`, null, neg(p?.lsl), "min");
+      continue;
+    }
     const B = WT_B[r.band], B2 = WT_B2[r.band], t = wtTable(r), p = powerLim(r)?.relative;
     const target = r.mode === "11b" ? "WT_TARGET_PWR_11B" : `WT_TARGET_PWR_${wtMode(r)}_${B}`;
     if (isCal(r)) {
@@ -1176,6 +1254,17 @@ document.addEventListener("input", e => {
   setByKey(state.sec[cur], t.dataset.k, t.hasAttribute("data-neg") && t.value !== "" ? String(-Number(t.value)) : t.value);
   update(false);
 });
+// 改天線數：所有頻段、所有測項的 Chain 跟著變（新增的 Chain 預設勾）
+function setAnt(n){
+  if (!okAnt(n) || n === ANT) return;
+  ANT = n;
+  for (const [pid, d] of Object.entries(state.sec)) d.chains = fitChains(d.chains, secOf(pid).key);
+  for (const [pid, d] of Object.entries(ui.backup)) d.chains = fitChains(d.chains, secOf(pid).key);
+  update(true);
+}
+document.addEventListener("change", e => {
+  if (e.target.id === "ant") return setAnt(Number(e.target.value));
+});
 document.addEventListener("change", e => {
   const t = e.target; if (cur==="overview" || !$("main").contains(t) || t.type==="number") return;
   const d = state.sec[cur];
@@ -1186,6 +1275,13 @@ document.addEventListener("change", e => {
   }
   if (t.dataset.dir) { d.dirs[t.dataset.dir] = t.checked; return update(false); }
   if (t.dataset.chain != null) { d.chains[+t.dataset.chain] = t.checked; return update(false); }
+  // Follow Platform：勾了就不需要多組條件（多組是為了不同 Mode／Rate），有第 2 組以上要先確認刪掉
+  if (t.hasAttribute("data-fp")) {
+    const extra = groupsOf(cur).filter(p => p !== cur);
+    if (t.checked && extra.length && !confirm(`勾選 Follow Platform 後，Mode／Rate 依平台 BDF 設定，不需要多組條件。\n第 2～${extra.length + 1} 組會刪除，確定嗎？`)) { t.checked = false; return; }
+    extra.forEach(p => { delete state.sec[p]; delete ui.backup[p]; });
+    d.fp = t.checked; refreshPages(); return update(true);
+  }
   if (t.dataset.tog) {
     d.on[t.dataset.tog] = t.checked;
     if (!t.checked) for (const k of secOf(cur).toggles.find(g => g.k === t.dataset.tog).keys) { d.v[k] = ""; BWS.forEach(b => delete d.bw[b].ov[k]); }
@@ -1206,7 +1302,32 @@ document.addEventListener("change", e => {
   }
   update(t.dataset.k==="mode" || t.dataset.k==="rate");
 });
+// 刪除第 2 組起的某一組（頁面按鈕、側欄垃圾桶共用）；刪的是正在看的就跳到前一組，否則留在原頁
+// 第 1 組也能刪（至少要留一組）：刪第 1 組時，第 2 組的內容搬到第 1 組的位置遞補
+function delGroup(gone){
+  const list = groupsOf(gone);
+  if (!state.sec[gone] || list.length < 2) return;
+  const g = state.sec[gone];
+  if (!confirm(`刪除「${pageName(gone)} · ${g.mode} ${g.rate}」？這一組填的內容會一起刪掉。`)) return;
+  // 清掉這一頁的介面狀態（展開、例外、EVM 其他…），免得被遞補的那組沿用
+  const clearUi = pid => { for (const m of [ui.pick, ui.ov]) for (const k of Object.keys(m)) if (k.startsWith(pid + ":")) delete m[k];
+    for (const k of Object.keys(ui.other)) if (k.startsWith(pid + "|v:")) delete ui.other[k];
+    delete ui.dismiss[pid]; delete ui.backup[pid]; };
+  if (gone === baseOf(gone)) {
+    const next = list[1];
+    state.sec[gone] = state.sec[next]; delete state.sec[next];
+    clearUi(gone); clearUi(next);
+    if (cur === next) cur = gone;   // 正在看第 2 組：它變成第 1 組
+  } else {
+    if (cur === gone) cur = list[list.indexOf(gone) - 1];
+    delete state.sec[gone]; clearUi(gone);
+  }
+  refreshPages(); update(true);
+}
 document.addEventListener("click", e => {
+  // 側欄垃圾桶：刪除這一組（要比 data-go 先攔，不然會先跳頁）
+  const ds = e.target.closest("[data-delside]");
+  if (ds) { e.preventDefault(); return delGroup(ds.dataset.delside); }
   // 側欄 ✓：清空這個測項（不測）；清空後再點一次恢復
   const tg = e.target.closest("[data-toggle]");
   if (tg) {
@@ -1232,17 +1353,14 @@ document.addEventListener("click", e => {
   }
   if (cur==="overview") return;
   if (t.hasAttribute("data-addgroup")) {
+    if (state.sec[baseOf(cur)].fp) return;
     const b = baseOf(cur), n = Math.max(1, ...Object.keys(state.sec).filter(k => baseOf(k) === b && k !== b).map(k => Number(k.split("|")[2]))) + 1;
     const id = `${b}|${n}`;
     state.sec[id] = blankSec(id); refreshPages(); cur = id;
     ui.justAdded = id; setTimeout(() => { if (ui.justAdded === id) { ui.justAdded = null; renderSide(); } }, 4000);
     window.scrollTo({top:0}); return update(true);
   }
-  if (t.hasAttribute("data-delgroup")) {
-    if (!confirm(`刪除「${pageName(cur)}」？這一組填的內容會一起刪掉。`)) return;
-    const gone = cur, list = groupsOf(cur); cur = list[list.indexOf(cur) - 1];
-    delete state.sec[gone]; refreshPages(); return update(true);
-  }
+  if (t.hasAttribute("data-delgroup")) return delGroup(cur);
   const d = state.sec[cur];
   if (t.hasAttribute("data-dismiss")) ui.dismiss[cur] = hiddenNote(d);   // 記住關掉的是哪一則，內容變了會再出現
   else if (t.dataset.pick) { const k=`${cur}:${t.dataset.pick}`; ui.pick[k] = !ui.pick[k]; }
@@ -1268,7 +1386,7 @@ function syncMeta(){
   ["project","rd","date","rev"].forEach(k => $("m-"+k).value = state.meta[k] ?? "");
   // 開啟舊檔改版：Project 鎖住不能改（RD 可以換人）
   $("m-project").readOnly = !!state.meta.fromOld;
-  $("m-project").title = state.meta.fromOld ? "開啟舊檔改版，Project 不能改" : "";
+  $("m-project").title = state.meta.fromOld ? "改版時 Project 不能改（要換專案請用「匯入 → 複製成新專案」）" : "";
   paintReq();
 }
 
@@ -1331,7 +1449,11 @@ function oldPower(pid, x){
   }
   v[mn] = String(sub(v[lo], v.target) ?? ""); v[mx] = String(sub(v[hi], v.target) ?? "");
 }
-function restoreDraft(dr){
+// how：rev＝改版（版次 +1、上一版接到版本紀錄）／copy＝複製成新專案（只留測項）／draft＝暫存草稿（原樣還原）
+function restoreDraft(dr, how = "rev"){
+  // 天線數：檔案有記就照記的；舊檔沒有就看勾到第幾個 Chain，至少 4
+  const used = Object.values(dr.sec || {}).map(x => Array.isArray(x?.chains) ? x.chains.lastIndexOf(true) + 1 : 0);
+  ANT = okAnt(Number(dr.ant)) ? Number(dr.ant) : Math.min(ANT_MAX, Math.max(4, ...used));
   const st = blankState();
   for (const pid of Object.keys(dr.sec || {}).filter(isGroupId)) {
     const x = dr.sec[pid]; if (!x) continue;
@@ -1346,14 +1468,22 @@ function restoreDraft(dr){
     }
     const v = Object.fromEntries(Object.entries(x.v || {}).filter(([k]) => secOf(pid).fields.some(f => f.k === k)).map(([k, val]) => [k, String(val ?? "")]));
     const d = blankSec(pid, {mode, rate:x.rate,
-      chains:Array.isArray(x.chains) && x.chains.length === 4 ? x.chains.map(Boolean) : undefined,
+      chains:Array.isArray(x.chains) ? x.chains.map(Boolean) : undefined,
+      fp:baseOf(pid) === pid && !!x.fp,
       dirs:x.dirs ? {TX:!!x.dirs.TX, RX:!!x.dirs.RX} : undefined, v, chs, ov});
     if (!rateList(pid, d.mode).includes(d.rate)) d.rate = rateList(pid, d.mode)[0];
     st.sec[pid] = d;
   }
   const m = dr.meta || {};
-  // 11/20 以後的檔案有歷史紀錄：把上一版接到歷史後面；更早的檔案沒有紀錄，從這一版開始累積
   const str = x => String(x ?? "");
+  const hist = h => ({rev:str(h?.rev), date:str(h?.date), change:str(h?.change), rd:str(h?.rd)});
+  if (how === "copy") return {st, oldRev:""};   // blankState 的 meta：Project／RD／版本紀錄都空白、R0A
+  if (how === "draft") {   // 草稿：Project、RD、版次、改版說明都照存的時候，只有日期換今天
+    st.meta = {project:str(m.project), rd:str(m.rd), rev:str(m.rev) || "R0A", date:today(),
+      history:Array.isArray(m.history) ? m.history.map(hist) : [], change:str(m.change), fromOld:!!m.fromOld};
+    return {st, oldRev:str(m.rev)};
+  }
+  // 11/20 以後的檔案有歷史紀錄：把上一版接到歷史後面；更早的檔案沒有紀錄，從這一版開始累積
   const history = Array.isArray(m.history)
     ? [...m.history.map(h => ({rev:str(h?.rev), date:str(h?.date), change:str(h?.change), rd:str(h?.rd)})),
        {rev:str(m.rev), date:str(m.date), change:m.fromOld ? str(m.change).trim() : "Initial release", rd:str(m.rd)}]
@@ -1393,7 +1523,7 @@ function legacyDraft(o){
   for (const [pid, rows] of Object.entries(split)) {
     const gn = Number(pid.split("|")[2] || 1);
     const name = `${bandOf(pid)} ${titleOf(pid)}${split[`${baseOf(pid)}|2`] ? `（第 ${gn} 組）` : ""}`, key = secOf(pid).key, first = rows[0];
-    const chains = [0,1,2,3].map(c => (first.chains || []).includes(c));
+    const chains = [...Array(ANT_MAX).keys()].map(c => (first.chains || []).includes(c));
     if (!BANDS[bandOf(pid)].modes[first.mode]) notes.push(`${name}：Mode「${first.mode}」在 ${bandOf(pid)} 不能用，已改成 EHT`);
     // 每個頻寬：頻道清單＋規格（同頻寬不同頻道的規格不一樣時只能留一個）
     const per = {};
@@ -1416,7 +1546,7 @@ function legacyDraft(o){
     if (bws.length > 1 && bws.some(b => Object.keys(bw[b].ov).length))
       notes.push(`${name}：舊檔沒記錄哪些是共同規格、哪些是例外，已用 ${base}MHz 的值當共同規格，其他頻寬不一樣的地方設成「此頻寬規格不同」，請確認`);
     const dirs = key === "tp" ? {TX:rows.some(r => r.direction === "TX"), RX:rows.some(r => r.direction === "RX")} : undefined;
-    sec[pid] = {mode:first.mode, rate:first.rate, chains:key === "bf" || !chains.some(Boolean) ? [true,true,true,true] : chains, dirs, v, bw};
+    sec[pid] = {mode:first.mode, rate:first.rate, chains:!chains.some(Boolean) ? undefined : chains, dirs, v, bw};
   }
   return {draft:{meta:{project:o.project, rd:o.rd, rev:o.revision, date:o.date}, sec}, notes:[...new Set(notes)]};
 }
@@ -1438,12 +1568,15 @@ async function openFile(f){
     const buf = await f.arrayBuffer(), head = new Uint8Array(buf, 0, 2);
     const text = head[0] === 0x50 && head[1] === 0x4b ? await jsonFromZip(buf) : new TextDecoder().decode(buf);
     const o = JSON.parse(text);
-    if (!String(o.schema || "").startsWith("rf-requirement/")) throw new Error("這不是這個網頁下載的需求檔");
+    const isDraft = o.schema === DRAFT_SCHEMA;
+    if (!isDraft && !String(o.schema || "").startsWith("rf-requirement/")) throw new Error("這不是這個網頁下載的需求檔");
     // 新版檔案有表單原始狀態，原樣還原；舊版從測試點清單倒推，猜不準的地方列在通知裡
-    const legacyOne = o.draft?.sec ? null : legacyDraft(o);
+    const legacyOne = isDraft || o.draft?.sec ? null : legacyDraft(o);
     const busy = state.meta.project || PAGES.some(p => !untouched(p));
-    if (busy && !confirm("畫面上已經有填寫的內容，開啟舊檔會覆蓋掉，確定嗎？")) return;
-    const {st, oldRev} = restoreDraft(legacyOne ? legacyOne.draft : o.draft);
+    let how = "draft";
+    if (isDraft) { if (busy && !confirm("畫面上已經有填寫的內容，匯入草稿會覆蓋掉，確定嗎？")) return; }
+    else { how = await askHow(o, busy); if (!how) return; }
+    const {st, oldRev} = restoreDraft(legacyOne ? legacyOne.draft : o.draft, how);
     state = st; refreshPages(); ui.pick = {}; ui.ov = {}; ui.dismiss = {}; ui.fold = {}; ui.backup = {}; ui.other = {};
     band = BAND_KEYS.find(b => pagesIn(b).some(p => !untouched(p))) || BAND_KEYS[0];
     cur = "overview"; syncMeta(); update(true);
@@ -1456,6 +1589,35 @@ async function openFile(f){
     renderNotice();
   } catch (err) { alert("無法開啟：" + err.message); }
 }
+// 匯入正式檔案時問要「改版」還是「複製成新專案」；按取消或點外面回傳 null
+function askHow(o, busy){
+  const proj = String(o.project || o.draft?.meta?.project || "").trim() || "（未填 Project）";
+  const rev = String(o.revision || o.draft?.meta?.rev || "");
+  return new Promise(done => {
+    const close = v => { $("modal").innerHTML = ""; document.removeEventListener("keydown", key); done(v); };
+    const key = e => { if (e.key === "Escape") close(null); };
+    $("modal").innerHTML = `<div class="modal-bg" data-bg><div class="modal" role="dialog" aria-modal="true">
+      <h3>匯入 ${esc(proj)} ${esc(rev)}</h3>
+      <p class="sub">要怎麼使用這個檔案？</p>
+      <button class="choice" data-how="rev"><b>改版</b><span>同一個專案出新版本：版次 ${esc(rev || "—")} → ${esc(nextRev(rev) || "—")}，下載前要填本次修改內容（Change List）</span></button>
+      <button class="choice" data-how="copy"><b>複製成新專案</b><span>只沿用測項設定；Project、RD 填寫人、版本紀錄都清空，版次從 R0A 開始</span></button>
+      ${busy ? `<div class="warnline">⚠ 畫面上目前填的內容會被覆蓋</div>` : ""}
+      <div class="foot"><button class="btn" data-how="">取消</button></div>
+    </div></div>`;
+    $("modal").querySelectorAll("[data-how]").forEach(b => b.onclick = () => close(b.dataset.how || null));
+    $("modal").querySelector("[data-bg]").onclick = e => { if (e.target.dataset.bg !== undefined) close(null); };
+    document.addEventListener("keydown", key);
+  });
+}
+
+/* ---------- 存草稿：填到一半先下載成檔案（不檢查必填、不改版次），之後「匯入」原樣接著填 ---------- */
+const DRAFT_SCHEMA = "rf-requirement-draft/1";
+$("b-save").onclick = () => {
+  const o = {schema:DRAFT_SCHEMA, saved_at:new Date().toISOString(), draft:{meta:state.meta, sec:state.sec, ant:ANT}};
+  download(`${packName()}_暫存.json`, JSON.stringify(o, null, 2), "application/json");
+};
+// 匯出：到總覽頁（下載按鈕都在那裡）
+$("b-export").onclick = () => { cur = "overview"; renderSide(); renderMain(); window.scrollTo({top:0}); };
 
 /* ---------- 檢查需求表（MT 用）：用 JSON（zip 裡的、或 Excel 裡藏的）重新產生一份需求表，跟 Excel 逐格比對 ---------- */
 // 讀 xlsx 每個工作表的儲存格：{工作表名: {A1: 值}}；Excel 另存過會改用 sharedStrings，一樣讀得到
@@ -1513,7 +1675,7 @@ async function checkFile(f){
     const unlocked = Object.keys(got.locked).filter(n => !got.locked[n]);
     const who = `${o.project || "（未填 Project）"} ${o.revision || ""} · ${o.rd || "（未填填寫人）"}`;
     if (!diffs.length) alert(`✓ 需求表沒有被改過\n${who}${unlocked.length ? `\n\n（但這些工作表的保護被解除過：${unlocked.join("、")}）` : ""}`);
-    else ui.notice = [`⚠ 需求表跟網頁產生的內容不一樣，可能被改過（${who}）。請 RD 回網頁「開啟舊檔」修改後重新下載：`,
+    else ui.notice = [`⚠ 需求表跟網頁產生的內容不一樣，可能被改過（${who}）。請 RD 回網頁「匯入」修改後重新下載：`,
       ...diffs.slice(0, 15), ...(diffs.length > 15 ? [`…還有 ${diffs.length - 15} 處不一樣`] : []),
       ...(unlocked.length ? [`這些工作表的保護被解除過：${unlocked.join("、")}`] : [])];
     renderNotice();
