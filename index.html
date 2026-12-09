@@ -135,6 +135,13 @@ nav.side.free{position:static}   /* 總覽頁不跟著捲，看明細時不會�
 .step-t .hint{color:var(--muted);font-size:12px}
 .fields{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
 .fgap{width:18px}
+.fgrp{display:flex;flex-direction:column;gap:8px}
+.fgrp .fields{gap:14px 12px}
+.fgrp.nolab{align-self:center}   /* 沒小標題的段（DUT Rx Power）上下置中，不貼底 */
+.fgrp .fld input[type=number]{width:72px}
+.fgrp .rowlab{font-size:13px;font-weight:600;color:var(--ink)}
+.rowlab .tl{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.vsep{align-self:stretch;border-left:2px dashed #b4bfcf;margin:0 20px}
 .fields+.fields{margin-top:18px;padding-top:18px;border-top:1px dashed var(--line)}
 .fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .fld .in{display:flex;align-items:center;gap:5px}
@@ -306,14 +313,23 @@ const SECTIONS = [
     out:v=>({params:{target_power_dbm:num(v.target), dut_rx_power_dbm:num(v.rxp)},
       limits:[lim("iBF Power","dBm",num(v.lo),num(v.hi))]}) },
 
-  { key:"rxcal", title:"RX Gain Error", desc:"接收增益校正與驗證", group:"band", stage:"Calibration", path:"Rx",
+  // RX Calibration：(1) RX Gain Error 一定要填；(2) RSSI 勾選才填（BRCM Wi-Fi 7 的 RX 校正兩個都做）
+  { key:"rxcal", title:"RX Calibration", desc:"Gain Error / RSSI 校正", group:"band", stage:"Calibration", path:"Rx",
     fields:[
       {k:"rxp", label:"DUT Rx Power", unit:"dBm", req:true},
-      {k:"lo", label:"Criteria 下限", unit:"dB", req:true},
-      {k:"hi", label:"Criteria 上限", unit:"dB", req:true}],
-    pairs:[["lo","hi"]],
-    out:v=>({params:{dut_rx_power_dbm:num(v.rxp)},
-      limits:[lim("Rx Gain Error","dB",num(v.lo),num(v.hi))]}) },
+      {k:"lo", label:"Gain Error 下限", unit:"dB", req:true},
+      {k:"hi", label:"Gain Error 上限", unit:"dB", req:true},
+      {k:"rslo", label:"RSSI 誤差下限", unit:"dB", tog:"rssi"},
+      {k:"rshi", label:"RSSI 誤差上限", unit:"dB", tog:"rssi"}],
+    toggles:[{k:"rssi", label:"RSSI", keys:["rslo","rshi"], need:true}],
+    // 一行三段，虛線隔開：{t:小標題, ks:欄位}
+    rows:[[{ks:["rxp"]}, "||", {t:"(1) RX Gain Error", ks:["lo","hi"]}, "||", {t:"(2) RSSI", tog:"rssi", ks:["rslo","rshi"]}]],
+    pairs:[["lo","hi"],["rslo","rshi"]],
+    out:v=>{
+      const L=[lim("Rx Gain Error","dB",num(v.lo),num(v.hi))];
+      if(v.rslo!==""||v.rshi!=="") L.push(lim("RSSI Error","dB",num(v.rslo),num(v.rshi)));
+      return {params:{dut_rx_power_dbm:num(v.rxp)}, limits:L};
+    } },
 
   { key:"tx", title:"Tx Verification", desc:"Power / EVM / Freq Accuracy / Spectrum Mask", group:"band", stage:"Verification", path:"Tx",
     specHint:"規格留空＝該項不測",
@@ -504,6 +520,9 @@ function validate(pid){
     // 百分比欄位只能 0～100
     for (const f of s.fields) if (f.range && v[f.k] !== "" && (Number(v[f.k]) < f.range[0] || Number(v[f.k]) > f.range[1]))
       bad(`${b != null && isOv(d,b,f.k) ? b+"MHz：" : ""}${f.label} 要在 ${f.range[0]}～${f.range[1]} ${f.unit} 之間`, where(f.k));
+    // 勾了就要填（RSSI）；LO Leakage／Sym Clk 沒設 need，維持原本行為
+    for (const g of s.toggles || []) if (g.need && d.on?.[g.k] && g.keys.every(k => v[k] === ""))
+      bad(`${at}有勾 ${g.label}，規格要填`, ...g.keys.map(where));
     if (s.atLeastOne && s.atLeastOne.every(k => v[k] === "")) bad(`至少要填一個測項規格`, ...s.atLeastOne.map(k=>"v:"+k));
   }
   return {errs:[...new Set(errs)], marks};
@@ -593,6 +612,18 @@ function renderMain(){
   if (cur === "overview") return renderOverview();
   const pid = cur, s = secOf(pid), d = state.sec[pid];
   const list = pagesIn(band), idx = list.indexOf(pid), prev = list[idx-1], next = list[idx+1];
+  // 規格區的一格："|" 小間隔、"||" 虛線分隔、{t, tog, ks} 有小標題的一段、"@derived" 換算值、其他＝欄位
+  // 小標題有 tog：勾選框放在標題前面（省寬度），段內欄位前就不再畫
+  function cell(k, noTog){
+    if (k === "|") return `<span class="fgap"></span>`;
+    if (k === "||") return `<span class="vsep"></span>`;
+    if (typeof k === "object") return `<div class="fgrp${k.t ? "" : " nolab"}">${!k.t ? "" : `<div class="rowlab">${k.tog
+        ? `<label class="tl"><input type="checkbox" data-tog="${k.tog}"${d.on?.[k.tog]?" checked":""}>${esc(k.t)}</label>`
+        : esc(k.t)}</div>`}<div class="fields">${k.ks.map(x => cell(x, !!k.tog)).join("")}</div></div>`;
+    if (k === "@derived") return s.derived ? `<span class="derived" data-derived>${s.derived(d.v)}</span>` : "";
+    const f = s.fields.find(f => f.k === k);
+    return (noTog ? "" : togHtml(s, f, d)) + fieldHtml(f, k=>d.v[k], k=>"v:"+k, ()=>null, d);
+  }
   $("main").innerHTML = `
     <div class="page-h"><h2>${titleOf(pid)}<span class="tag" style="margin-left:8px;vertical-align:middle">${d.band}</span>${groupsOf(pid).length > 1 ? `<span class="tag" style="margin-left:6px;vertical-align:middle">第 ${groupNo(pid)} 組</span>` : ""}</h2><p>${s.desc}</p></div>
 
@@ -609,9 +640,7 @@ function renderMain(){
       ${d.fp ? "" : `<div class="grp-tools">${groupsOf(pid).length > 1 ? `<button class="link danger" data-delgroup>刪除這一組</button>` : ""}<button class="link" data-addgroup title="同一個測項要用不同的 Mode／Rate／Chain 時，新增一組">＋ 新增一組條件（不同 Mode／Rate）</button></div>`}</div>
 
     <div class="step"><div class="step-t"><span class="no">2</span><h3>規格</h3>${d.fp ? `<span class="hint">Follow Platform：選填，知道就填</span>` : s.specHint?`<span class="hint">${s.specHint}</span>`:""}</div>
-      ${(s.rows || [[...s.fields.map(f=>f.k), "@derived"]]).map(row => `<div class="fields">${row.map(k => k === "|" ? `<span class="fgap"></span>` : k === "@derived"
-          ? (s.derived ? `<span class="derived" data-derived>${s.derived(d.v)}</span>` : "")
-          : (f => togHtml(s, f, d) + fieldHtml(f, k=>d.v[k], k=>"v:"+k, ()=>null, d))(s.fields.find(f => f.k === k))).join("")}</div>`).join("")}
+      ${(s.rows || [[...s.fields.map(f=>f.k), "@derived"]]).map(row => `<div class="fields">${row.map(k => cell(k)).join("")}</div>`).join("")}
       </div>
 
     ${d.fp ? `<div class="step fp-off"><div class="step-t"><span class="no">3</span><h3>頻道</h3></div>
@@ -806,9 +835,11 @@ const XL_SECTIONS = {
   bf:   {cols:[
           ["Target Power (dBm)", r => [r.params.target_power_dbm]], ["DUT Rx Power(dBm)", r => [r.params.dut_rx_power_dbm]],
           ["Pass lower limit", r => [limOf(r,"iBF Power").lsl]], ["Pass upper limit", r => [limOf(r,"iBF Power").usl]]]},
-  rxcal:{label:"RX Gain Error Calibration\n& Verification", cols:[
+  // 沒有 RSSI 時標題、欄位都跟以前一樣（舊檔重產的 Excel 不變，檢查需求表不受影響）
+  rxcal:{label:list => list.some(r => limOf(r,"RSSI Error").lsl != null) ? "RX Calibration\n(Gain Error, RSSI)" : "RX Gain Error Calibration\n& Verification", cols:[
           ["DUT Rx Power(dBm)", r => [r.params.dut_rx_power_dbm]],
-          ["Criteria low", r => [limOf(r,"Rx Gain Error").lsl]], ["Criteria High", r => [limOf(r,"Rx Gain Error").usl]]]},
+          ["Criteria low", r => [limOf(r,"Rx Gain Error").lsl]], ["Criteria High", r => [limOf(r,"Rx Gain Error").usl]],
+          ["RSSI Error low\n(dB)", r => [limOf(r,"RSSI Error").lsl], true], ["RSSI Error High\n(dB)", r => [limOf(r,"RSSI Error").usl], true]]},
   tx:   {ver:true, label:"Tx\n(Power, EVM, Frequency accuracy)", cols:[
           ["Target Power (dBm)", r => [r.params.target_power_dbm]],
           [["Power Accuracy (dB)",["lower limit","Upper limit"]], r => [relOf(r,"Power").lsl, relOf(r,"Power").usl]],
@@ -913,7 +944,7 @@ function bandSheet(title, rows, keys, nch){
     }
     r += h;
     // 資料列：一個頻道一列（Throughput 是一個方向一列）；test item 欄整塊合併
-    const label = sec.label ?? list[0].test;
+    const label = typeof sec.label === "function" ? sec.label(list) : sec.label ?? list[0].test;
     list.forEach((x, i) => {
       const fp = x.follow_platform;   // Follow Platform：頻點、Rate 跟平台走
       const vals = [key === "tp" ? (x.direction === "TX" ? "Tx" : "Rx") : (i ? "" : label), fp ? "Follow Platform" : xlMode(x), fp ? "Follow BDF" : x.channel, fp ? "" : x.freq_mhz, fp ? "Follow Platform" : xlRate(x),
@@ -1496,7 +1527,8 @@ function restoreDraft(dr, how = "rev"){
 const ROW_TO_FIELDS = {
   cal:  r => ({target:r.params?.target_power_dbm, lo:relOf(r,"Power").lsl, hi:relOf(r,"Power").usl}),
   bf:   r => ({target:r.params?.target_power_dbm, rxp:r.params?.dut_rx_power_dbm, lo:limOf(r,"iBF Power").lsl, hi:limOf(r,"iBF Power").usl}),
-  rxcal:r => ({rxp:r.params?.dut_rx_power_dbm, lo:limOf(r,"Rx Gain Error").lsl, hi:limOf(r,"Rx Gain Error").usl}),
+  rxcal:r => ({rxp:r.params?.dut_rx_power_dbm, lo:limOf(r,"Rx Gain Error").lsl, hi:limOf(r,"Rx Gain Error").usl,
+               rslo:limOf(r,"RSSI Error").lsl, rshi:limOf(r,"RSSI Error").usl}),
   tx:   r => ({target:r.params?.target_power_dbm, pwlo:relOf(r,"Power").lsl, pwhi:relOf(r,"Power").usl, evm:limOf(r,"EVM").usl,
                felo:limOf(r,"Freq Error").lsl, fehi:limOf(r,"Freq Error").usl, mask:limOf(r,"Spectrum Mask").usl,
                lol:limOf(r,"LO Leakage").usl, sclo:limOf(r,"Sym Clk Error").lsl, schi:limOf(r,"Sym Clk Error").usl}),
