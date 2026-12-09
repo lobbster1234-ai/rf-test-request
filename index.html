@@ -138,10 +138,10 @@ nav.side.free{position:static}   /* 總覽頁不跟著捲，看明細時不會�
 .fgrp{display:flex;flex-direction:column;gap:8px}
 .fgrp .fields{gap:14px 12px}
 .fgrp.nolab{align-self:center}   /* 沒小標題的段（DUT Rx Power）上下置中，不貼底 */
-.fgrp .fld input[type=number]{width:72px}
+.fgrp .fld input[type=number],.fields:has(>.vsep) .fld input[type=number]{width:72px}   /* 有虛線的那行輸入框窄一點，才放得下同一行 */
 .fgrp .rowlab{font-size:13px;font-weight:600;color:var(--ink)}
 .rowlab .tl{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
-.vsep{align-self:stretch;border-left:2px dashed #b4bfcf;margin:0 20px}
+.vsep{align-self:stretch;border-left:2px dashed #b4bfcf;margin:0 18px}
 .fields+.fields{margin-top:18px;padding-top:18px;border-top:1px dashed var(--line)}
 .fld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
 .fld .in{display:flex;align-items:center;gap:5px}
@@ -346,7 +346,7 @@ const SECTIONS = [
       {k:"schi", label:"Sym Clk 上限", unit:"ppm", tog:"sc"}],
     // 不是每個案子都測：勾了才能填（預設灰掉）
     toggles:[{k:"lol", label:"LO Leakage", keys:["lol"]}, {k:"sc", label:"Sym Clk", keys:["sclo","schi"]}],
-    rows:[["target","pwlo","@derived"], ["evm","|","felo","fehi","|","mask"], ["lol","sclo","schi"]],
+    rows:[["target","pwlo","@derived"], ["evm","||","felo","fehi","||","mask"], ["lol","||","sclo","schi"]],   // "||"＝虛線隔開
     pairs:[["pwlo","pwhi"],["felo","fehi"],["sclo","schi"]],
     atLeastOne:["pwlo","pwhi","evm","felo","fehi","mask","lol","sclo","schi"],
     derived:v=>`→ Power ${absRange(v.target,v.pwlo,v.pwhi)} dBm`,
