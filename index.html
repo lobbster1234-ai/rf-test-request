@@ -79,6 +79,8 @@ nav.side.free{position:static}   /* 總覽頁不跟著捲，看明細時不會�
 .antsel{display:flex;align-items:center;gap:8px;padding:8px 12px 4px;font-size:13px;font-weight:600;color:var(--ink)}
 .antsel select{font:inherit;font-weight:400;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:#fff}
 .antsel .hint{font-weight:400;font-size:12px;color:var(--muted)}
+.antsel.sol{padding:4px 12px 8px}
+.antsel.sol select{flex:1;min-width:0}
 /* Follow Platform：Mode／Rate 顯示「Follow Platform」、頻道整塊灰掉 */
 .fpx{display:inline-block;padding:5px 10px;border:1px dashed var(--line);border-radius:6px;color:var(--muted);font-size:13px;background:#f6f7f9}
 .step.fp-off{opacity:.75;background:#f6f7f9}
@@ -123,6 +125,9 @@ nav.side.free{position:static}   /* 總覽頁不跟著捲，看明細時不會�
 .notice .x:hover{background:rgba(0,0,0,.08)}
 @media (max-width:820px){#notice{padding:0 16px}}
 .side-total{margin-top:10px;padding:10px 12px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+/* MT 檢查需求表：側欄最下面的灰色小連結（MT 用，RD 填表不需要，所以不放工具列） */
+#side .mt-link{display:block;margin:0 12px;padding:0;text-align:left;border:none;background:none;font:inherit;font-size:12px;color:var(--muted);text-decoration:underline;cursor:pointer}
+#side .mt-link:hover{color:var(--accent)}
 
 /* 主區 */
 .page-h{margin-bottom:18px}
@@ -225,8 +230,6 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
       <button class="btn" id="b-open" title="開啟草稿、舊版或別的專案檔案">匯入</button>
       <button class="btn" id="b-save" title="填到一半先存成檔案，之後按「匯入」選這個檔案接著填（不用填完、不會改版次）">存草稿</button>
       <button class="btn primary" id="b-export" title="到總覽頁下載需求表 Excel 或儀器檔案">匯出</button>
-      <span class="sep"></span>
-      <button class="btn" id="b-check" title="MT 用：選 RD 給的 zip 或需求表 Excel，檢查需求表有沒有被改過">檢查需求表（MT）</button>
       <span class="sep"></span>
       <button class="btn" id="b-tpl" title="重新填回範本">重填範本</button>
       <button class="btn" id="b-clear">清空</button>
@@ -405,6 +408,11 @@ const pagesIn = band => PAGES.filter(p => bandOf(p) === band);
 const titleOf = pid => secOf(pid).titles?.[bandOf(pid)] ?? secOf(pid).title;
 // 天線數（三個頻段共用）：決定每個測項的 Chain 有幾格（Chain 0～ANT-1），預設 4、最多 8
 let ANT = 4;
+// Solution（晶片平台）：必選；選項暫定，等 RF 給正式清單只改這裡（之後再依 Solution 篩測項）
+const SOLUTIONS = ["QCA", "MTK", "BRCM"];
+const okSol = x => SOLUTIONS.includes(x);
+// Follow Platform 時 Mode／Rate 顯示的字：有選 Solution 就寫「Follow MTK」，沒選（或舊檔）維持「Follow Platform」
+const fpTxt = sol => okSol(sol) ? `Follow ${sol}` : "Follow Platform";
 const ANT_MAX = 8;
 const okAnt = n => Number.isInteger(n) && n >= 1 && n <= ANT_MAX;
 // 把 Chain 勾選調成 ANT 格：多出來的新 Chain 預設勾、超出的拿掉；TX BF 固定全測
@@ -430,7 +438,7 @@ function today(){
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 }
 function blankState(){
-  return {meta:{project:"",rd:"",date:today(),rev:"R0A",history:[],change:"",fromOld:false},
+  return {meta:{project:"",rd:"",solution:"",date:today(),rev:"R0A",history:[],change:"",fromOld:false},
           sec:Object.fromEntries(BASE_PAGES.map(p=>[p,blankSec(p)]))};
 }
 // NEW 範本：第一次打開、或按「重填範本」時填入；Project／姓名不帶
@@ -550,7 +558,7 @@ function renderSide(){
       ${groupsOf(pid).map(groupItem).join("")}</div>`;
     const s = secOf(pid), n = pointsOf(pid).length, e = validate(pid).errs.length, u = untouched(pid);
     return `<button class="item${cur===pid?" on":""}" data-go="${pid}">${statusIc(pid)}
-      <span class="nm">${titleOf(pid)}<small>${u?"未填（不測）":e?`${e} 個問題`:state.sec[pid].fp?"Follow Platform":s.desc}</small></span>
+      <span class="nm">${titleOf(pid)}<small>${u?"未填（不測）":e?`${e} 個問題`:state.sec[pid].fp?fpTxt(state.meta.solution):s.desc}</small></span>
       <span class="n">${u||state.sec[pid].fp?"":n}</span></button>`;
   };
   const statusIc = pid => untouched(pid)
@@ -562,7 +570,8 @@ function renderSide(){
       <span class="nm"><span class="gno">第 ${groupNo(pid)} 組</span><span class="mtag">${esc(d.mode)}</span><span class="mtag">${esc(d.rate)}</span>${ui.justAdded === pid ? `<span class="newtag">新增</span>` : ""}<small>${u ? "未填" : e ? `${e} 個問題` : `${n} 個測試點`}</small></span>${groupsOf(pid).length > 1 ? `<span class="trash" data-delside="${pid}" title="刪除這一組"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg></span>` : ""}</button>`;
   };
   const cnt = b => pagesIn(b).reduce((a,p)=>a+pointsOf(p).length,0);
-  const tabs = `<div class="bandtabs">${BAND_KEYS.map(b=>`<button data-band="${b}" class="${b===band?"on":""}">${b}<small>${cnt(b)||""}</small></button>`).join("")}</div>
+  const sol = `<label class="antsel sol" title="晶片平台（必選）；選項暫定，之後會依 Solution 篩測項">Solution<select id="sol"${okSol(state.meta.solution) ? "" : ' class="need"'}><option value="">（請選擇）</option>${SOLUTIONS.map(x => `<option${x === state.meta.solution ? " selected" : ""}>${x}</option>`).join("")}</select><span class="hint">選項暫定</span></label>`;
+  const tabs = sol + `<div class="bandtabs">${BAND_KEYS.map(b=>`<button data-band="${b}" class="${b===band?"on":""}">${b}<small>${cnt(b)||""}</small></button>`).join("")}</div>
     <label class="antsel" title="三個頻段共用；每個測項的 Chain 會跟著變">天線數<select id="ant">${Array.from({length:ANT_MAX}, (_, i) => `<option value="${i+1}"${i+1===ANT?" selected":""}>${i+1}</option>`).join("")}</select><span class="hint">Chain ${ANT > 1 ? `0～${ANT-1}` : "0"}</span></label>`;
   const html = groups.map(([t,g]) => `<div class="side-t">${t}</div>` + pagesIn(band).filter(p=>secOf(p).group===g).map(item).join("")).join("");
   const errN = PAGES.reduce((a,p)=>a+validate(p).errs.length,0);
@@ -571,7 +580,8 @@ function renderSide(){
     <button class="item${cur==="overview"?" on":""}" data-go="overview">
       <span class="ic ${errN?"bad":"ok"}">${errN?"!":"≡"}</span>
       <span class="nm">總覽／匯出<small>${errN?`還有 ${errN} 個問題`:"確認後下載"}</small></span></button>
-    <div class="side-total">共 <b>${total}</b> 個測試點</div>`;
+    <div class="side-total">共 <b>${total}</b> 個測試點</div>
+    <button class="mt-link" data-mtcheck title="MT 用：選 RD 給的 zip 或需求表 Excel，檢查需求表有沒有被改過">MT：檢查需求表</button>`;
   $("h-band").textContent = BAND_KEYS.join("/");
   $("side").classList.toggle("free", cur === "overview");
 }
@@ -630,9 +640,9 @@ function renderMain(){
     <div class="step"><div class="step-t"><span class="no">1</span><h3>測試條件</h3></div>
       <div class="fields">
         ${s.dir?`<label class="fld">方向<span class="checks" data-k="dirs">${["TX","RX"].map(x=>`<label><input type="checkbox" data-dir="${x}"${d.dirs[x]?" checked":""}>${x}</label>`).join("")}</span></label>`:""}
-        ${s.key === "cal" && pid === baseOf(pid) ? `<label class="fld">Follow Platform<span class="checks"><label title="高通平台的 Tx 校正依 BDF 內建頻點和速率執行，不用選 Mode／Rate／頻道"><input type="checkbox" data-fp${d.fp?" checked":""}>依平台 BDF 內建頻點</label></span></label>` : ""}
+        ${s.key === "cal" && pid === baseOf(pid) ? `<label class="fld">Follow Platform<span class="checks"><label title="Tx 校正依平台 BDF 內建頻點和速率執行，不用選 Mode／Rate／頻道"><input type="checkbox" data-fp${d.fp?" checked":""}>依平台 BDF 內建頻點</label></span></label>` : ""}
         ${d.fp
-          ? `<label class="fld off">802.11 Mode<span class="in"><span class="fpx">Follow Platform</span></span></label><label class="fld off">Rate<span class="in"><span class="fpx">Follow Platform</span></span></label>`
+          ? `<label class="fld off">802.11 Mode<span class="in"><span class="fpx">${fpTxt(state.meta.solution)}</span></span></label><label class="fld off">Rate<span class="in"><span class="fpx">${fpTxt(state.meta.solution)}</span></span></label>`
           : `<label class="fld">802.11 Mode<span class="in"><select data-k="mode">${opts(Object.keys(BANDS[d.band].modes),d.mode)}</select></span></label>
         <label class="fld">Rate<span class="in"><select data-k="rate">${opts(rateList(pid,d.mode),d.rate)}</select></span></label>`}
         <label class="fld">Chain<span class="checks" data-k="chains">${d.chains.map((c,j)=>`<label><input type="checkbox" data-chain="${j}"${c?" checked":""}${s.key==="bf"?" disabled":""}>${j}</label>`).join("")}</span></label>
@@ -692,6 +702,7 @@ function metaErrs(){
   const m = state.meta, e = [];
   if (!String(m.project || "").trim()) e.push("Project");
   if (!String(m.rd || "").trim()) e.push("RD 填寫人");
+  if (!okSol(m.solution)) e.push("Solution");
   if (m.fromOld && !curChange()) e.push("本次修改內容（Change List）");
   return e;
 }
@@ -700,6 +711,7 @@ function paintReq(){
   const me = metaErrs();
   $("m-project").classList.toggle("need", me.includes("Project"));
   $("m-rd").classList.toggle("need", me.includes("RD 填寫人"));
+  $("sol")?.classList.toggle("need", me.includes("Solution"));
   $("m-change")?.classList.toggle("need", me.includes("本次修改內容（Change List）"));
   $("main").querySelectorAll("[data-xlsx],[data-exp]").forEach(b => b.disabled = !!me.length);
   const h = $("req-hint");
@@ -717,7 +729,7 @@ function renderOverview(){
     const bws = usedBws(d);
     const ov = bws.filter(b=>ovCount(d,b)).map(b=>`${b}M：`+Object.entries(d.bw[b].ov).filter(([,x])=>x!=="").map(([k,x])=>`${s.fields.find(f=>f.k===k).label} ${esc(x)}`).join("、"));
     return `<tr><td><b>${pageName(p)}</b><div class="sm">${s.desc}</div></td>
-      <td class="nw">${s.dir?["TX","RX"].filter(x=>d.dirs[x]).join("/")+" · ":""}${d.fp ? "Follow Platform" : `${esc(d.mode)} · ${esc(d.rate)}`}<div class="sm">Chain ${chainsOf(d).join(",")}</div></td>
+      <td class="nw">${s.dir?["TX","RX"].filter(x=>d.dirs[x]).join("/")+" · ":""}${d.fp ? fpTxt(state.meta.solution) : `${esc(d.mode)} · ${esc(d.rate)}`}<div class="sm">Chain ${chainsOf(d).join(",")}</div></td>
       <td>${specSummary(s,d.v) || (d.fp ? `<span class="sm">（未填，選填）</span>` : "")}${!d.fp&&ov.length?`<div class="sm" style="color:var(--warn)">例外 ${ov.join("；")}</div>`:""}${hiddenNote(d)?`<div class="sm" style="color:var(--warn)">⚠ ${esc(hiddenNote(d))}</div>`:""}</td>
       <td class="nw">${d.fp ? `<span class="sm">依平台 BDF 頻點</span>` : ""}${(d.fp ? [] : bws).map(b=>`<div class="chline"><b>${b}M</b>${esc([...d.bw[b].chs].sort((x,y)=>x-y).join("  "))}</div>`).join("")}</td>
       <td class="mono">${pointsOf(p).length}</td></tr>`;
@@ -730,7 +742,7 @@ function renderOverview(){
   }).join("");
   const o = buildOutput();
   $("main").innerHTML = `
-    <div class="page-h"><h2>總覽／匯出</h2><p>${esc(state.meta.project||"（未填 Project）")} · ${BAND_KEYS.join("/")} · ${esc(state.meta.rev)} · ${esc(state.meta.rd||"（未填填寫人）")}</p></div>
+    <div class="page-h"><h2>總覽／匯出</h2><p>${esc(state.meta.project||"（未填 Project）")} · ${esc(state.meta.solution||"（未選 Solution）")} · ${BAND_KEYS.join("/")} · ${esc(state.meta.rev)} · ${esc(state.meta.rd||"（未填填寫人）")}</p></div>
     <div class="step"><div class="step-t"><h3>版本紀錄（需求表 Cover）</h3></div>
       <div class="tbl-wrap"><table><thead><tr><th class="nw">Rev</th><th class="nw">Date</th><th>Change List</th><th class="nw">Issue by</th></tr></thead><tbody>
         ${(state.meta.history || []).map(h=>`<tr><td class="nw">${esc(h.rev)}</td><td class="nw">${esc(h.date)}</td><td>${esc(h.change)}</td><td class="nw">${esc(h.rd)}</td></tr>`).join("")}
@@ -919,7 +931,7 @@ ${[5,6,7,8].map(f => `<xf numFmtId="0" fontId="0" fillId="${f}" borderId="1" xfI
 // 一個頻段頁（或 Throughput 頁）：有資料的區塊依序往下排，區塊之間空一列
 // Chain 欄數＝天線數（舊檔沒記天線數＝4，重產的 Excel 跟以前一模一樣，檢查需求表不受影響）
 const antOf = o => okAnt(Number(o.antennas)) ? Number(o.antennas) : 4;
-function bandSheet(title, rows, keys, nch){
+function bandSheet(title, rows, keys, nch, sol){
   const sh = xlSheet(); let r = 0;
   const COMMON = [...XL_COMMON.slice(0, 5), ...Array.from({length:nch}, (_, k) => `Chain ${k}`)];
   sh.set(r, 1, title, 1); r += 2;
@@ -947,7 +959,7 @@ function bandSheet(title, rows, keys, nch){
     const label = typeof sec.label === "function" ? sec.label(list) : sec.label ?? list[0].test;
     list.forEach((x, i) => {
       const fp = x.follow_platform;   // Follow Platform：頻點、Rate 跟平台走
-      const vals = [key === "tp" ? (x.direction === "TX" ? "Tx" : "Rx") : (i ? "" : label), fp ? "Follow Platform" : xlMode(x), fp ? "Follow BDF" : x.channel, fp ? "" : x.freq_mhz, fp ? "Follow Platform" : xlRate(x),
+      const vals = [key === "tp" ? (x.direction === "TX" ? "Tx" : "Rx") : (i ? "" : label), fp ? fpTxt(sol) : xlMode(x), fp ? "Follow BDF" : x.channel, fp ? "" : x.freq_mhz, fp ? fpTxt(sol) : xlRate(x),
         ...[...Array(nch).keys()].map(k => x.chains.includes(k) ? "V" : ""), ...cols.flatMap(([, f]) => f(x))];
       vals.forEach((v, j) => sh.set(r + i, 1 + j, v ?? "", j === 0 ? 6 : v === "V" ? vs : 5));
     });
@@ -963,19 +975,22 @@ function buildXlsx(o){
   cv.set(0, 1, "RF MFG Request", 1);
   cv.set(2, 1, "Project:", 9); cv.set(2, 2, o.project || "", 5); cv.set(2, 3, "", 5); cv.merge(2, 2, 2, 3);
   cv.set(3, 1, "Band:", 9); cv.set(3, 2, o.bands.join(" / "), 5); cv.set(3, 3, "", 5); cv.merge(3, 2, 3, 3);
-  ["Rev","Date","Change List","Issue by"].forEach((t, j) => cv.set(5, 1 + j, t, 10));
+  // Solution：12/11 起才有；舊檔 JSON 沒這欄就不加這行（MT 檢查舊檔才不會誤判被改過）
+  const hasSol = "solution" in o, t0 = hasSol ? 6 : 5;
+  if (hasSol) { cv.set(4, 1, "Solution:", 9); cv.set(4, 2, o.solution || "", 5); cv.set(4, 3, "", 5); cv.merge(4, 2, 4, 3); }
+  ["Rev","Date","Change List","Issue by"].forEach((t, j) => cv.set(t0, 1 + j, t, 10));
   const cl = Array.isArray(o.change_list) ? o.change_list : [{rev:o.revision, date:o.date, change:"", rd:o.rd}];
-  cl.forEach((h, i) => [h.rev, h.date, h.change, h.rd].forEach((v, j) => cv.set(6 + i, 1 + j, v || "", 5)));
+  cl.forEach((h, i) => [h.rev, h.date, h.change, h.rd].forEach((v, j) => cv.set(t0 + 1 + i, 1 + j, v || "", 5)));
   sheets.push(["Cover", sheetXml(cv, [3, 18, 18, 60, 18], 80)]);
   const w = [3, 30, 14, 10, 13, 18, 9, 9, 9, 9, 15, 15, 15, 15, 15, 15, 15, 15, 15, 15];
   const nch = antOf(o);
   const wOf = () => [...w.slice(0, 6), ...Array(nch).fill(9), ...w.slice(10), ...Array(Math.max(0, nch - 4)).fill(15)];   // Chain 欄都是窄欄
   for (const b of BAND_KEYS) {
     const rows = o.rows.filter(x => x.band === b && x.test_key !== "tp");
-    if (rows.length) sheets.push([b, sheetXml(bandSheet(`${o.project || ""} RF MFG Request - ${b}`.trim(), rows, ["cal","bf","rxcal","tx","per"], nch), wOf(), 55)]);
+    if (rows.length) sheets.push([b, sheetXml(bandSheet(`${o.project || ""} RF MFG Request - ${b}`.trim(), rows, ["cal","bf","rxcal","tx","per"], nch, o.solution), wOf(), 55)]);
   }
   const tp = o.rows.filter(x => x.test_key === "tp");
-  if (tp.length) sheets.push(["Throughput", sheetXml(bandSheet("Throughput", tp, ["tp"], nch), wOf(), 67)]);
+  if (tp.length) sheets.push(["Throughput", sheetXml(bandSheet("Throughput", tp, ["tp"], nch, o.solution), wOf(), 67)]);
   const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const NS = "http://schemas.openxmlformats.org", REL = `${NS}/officeDocument/2006/relationships`;
   const files = [
@@ -1032,7 +1047,7 @@ function buildOutput(){
   }
   state.meta.date = today();   // 日期一律是產生當天
   return {schema:"rf-requirement/0.3", xlsx_format:XLSX_FORMAT, project:state.meta.project, revision:state.meta.rev,
-          rd:state.meta.rd, date:state.meta.date, change_list:changeRows(),
+          rd:state.meta.rd, solution:state.meta.solution, date:state.meta.date, change_list:changeRows(),
           bands:BAND_KEYS.filter(b=>out.some(r=>r.band===b)), rows:out,
           antennas:ANT,   // 天線數：需求表 Excel 的 Chain 欄數照這個（舊檔沒有＝4）
           draft:{meta:state.meta, sec:state.sec, ant:ANT}};   // 表單原始狀態：開啟舊檔時原樣還原（共同規格／例外分得清楚）
@@ -1295,6 +1310,7 @@ function setAnt(n){
 }
 document.addEventListener("change", e => {
   if (e.target.id === "ant") return setAnt(Number(e.target.value));
+  if (e.target.id === "sol") { state.meta.solution = e.target.value; update(true); return paintReq(); }   // 整頁重畫：Follow 後面的字跟著換
 });
 document.addEventListener("change", e => {
   const t = e.target; if (cur==="overview" || !$("main").contains(t) || t.type==="number") return;
@@ -1417,7 +1433,7 @@ function syncMeta(){
   ["project","rd","date","rev"].forEach(k => $("m-"+k).value = state.meta[k] ?? "");
   // 開啟舊檔改版：Project 鎖住不能改（RD 可以換人）
   $("m-project").readOnly = !!state.meta.fromOld;
-  $("m-project").title = state.meta.fromOld ? "改版時 Project 不能改（要換專案請用「匯入 → 複製成新專案」）" : "";
+  $("m-project").title = state.meta.fromOld ? "修改需求時 Project 不能改（要換專案請用「匯入 → 複製成新專案」）" : "";
   paintReq();
 }
 
@@ -1508,9 +1524,10 @@ function restoreDraft(dr, how = "rev"){
   const m = dr.meta || {};
   const str = x => String(x ?? "");
   const hist = h => ({rev:str(h?.rev), date:str(h?.date), change:str(h?.change), rd:str(h?.rd)});
-  if (how === "copy") return {st, oldRev:""};   // blankState 的 meta：Project／RD／版本紀錄都空白、R0A
+  const solution = okSol(m.solution) ? m.solution : "";   // 舊檔沒有 Solution＝未選
+  if (how === "copy") { st.meta.solution = solution; return {st, oldRev:""}; }   // Solution 跟測項走，複製時保留   // blankState 的 meta：Project／RD／版本紀錄都空白、R0A
   if (how === "draft") {   // 草稿：Project、RD、版次、改版說明都照存的時候，只有日期換今天
-    st.meta = {project:str(m.project), rd:str(m.rd), rev:str(m.rev) || "R0A", date:today(),
+    st.meta = {project:str(m.project), rd:str(m.rd), solution, rev:str(m.rev) || "R0A", date:today(),
       history:Array.isArray(m.history) ? m.history.map(hist) : [], change:str(m.change), fromOld:!!m.fromOld};
     return {st, oldRev:str(m.rev)};
   }
@@ -1519,7 +1536,7 @@ function restoreDraft(dr, how = "rev"){
     ? [...m.history.map(h => ({rev:str(h?.rev), date:str(h?.date), change:str(h?.change), rd:str(h?.rd)})),
        {rev:str(m.rev), date:str(m.date), change:m.fromOld ? str(m.change).trim() : "Initial release", rd:str(m.rd)}]
     : [];
-  st.meta = {project:str(m.project), rd:str(m.rd), rev:nextRev(str(m.rev)), date:today(), history, change:"", fromOld:true};
+  st.meta = {project:str(m.project), rd:str(m.rd), solution, rev:nextRev(str(m.rev)), date:today(), history, change:"", fromOld:true};
   return {st, oldRev:String(m.rev ?? "")};
 }
 // 舊版檔案（沒有存表單原始狀態）：從測試點清單倒推回表單，猜不準的地方回傳提醒
@@ -1580,7 +1597,7 @@ function legacyDraft(o){
     const dirs = key === "tp" ? {TX:rows.some(r => r.direction === "TX"), RX:rows.some(r => r.direction === "RX")} : undefined;
     sec[pid] = {mode:first.mode, rate:first.rate, chains:!chains.some(Boolean) ? undefined : chains, dirs, v, bw};
   }
-  return {draft:{meta:{project:o.project, rd:o.rd, rev:o.revision, date:o.date}, sec}, notes:[...new Set(notes)]};
+  return {draft:{meta:{project:o.project, rd:o.rd, solution:o.solution, rev:o.revision, date:o.date}, sec}, notes:[...new Set(notes)]};
 }
 // 選檔案：優先用新版選檔視窗（showOpenFilePicker）——公司電腦會擋傳統的選檔按鈕，新版視窗實測可以；
 // 不支援的瀏覽器（Firefox）退回傳統的 <input type=file>
@@ -1621,7 +1638,7 @@ async function openFile(f){
     renderNotice();
   } catch (err) { alert("無法開啟：" + err.message); }
 }
-// 匯入正式檔案時問要「改版」還是「複製成新專案」；按取消或點外面回傳 null
+// 匯入正式檔案時問要「修改需求」（改版）還是「複製成新專案」；按取消或點外面回傳 null
 function askHow(o, busy){
   const proj = String(o.project || o.draft?.meta?.project || "").trim() || "（未填 Project）";
   const rev = String(o.revision || o.draft?.meta?.rev || "");
@@ -1631,7 +1648,7 @@ function askHow(o, busy){
     $("modal").innerHTML = `<div class="modal-bg" data-bg><div class="modal" role="dialog" aria-modal="true">
       <h3>匯入 ${esc(proj)} ${esc(rev)}</h3>
       <p class="sub">要怎麼使用這個檔案？</p>
-      <button class="choice" data-how="rev"><b>改版</b><span>同一個專案出新版本：版次 ${esc(rev || "—")} → ${esc(nextRev(rev) || "—")}，下載前要填本次修改內容（Change List）</span></button>
+      <button class="choice" data-how="rev"><b>修改需求</b><span>修改這個專案的 spec、頻道等設定，出新版本：${esc(rev || "—")} → ${esc(nextRev(rev) || "—")}，下載前要填本次修改內容（Change List）</span></button>
       <button class="choice" data-how="copy"><b>複製成新專案</b><span>只沿用測項設定；Project、RD 填寫人、版本紀錄都清空，版次從 R0A 開始</span></button>
       ${busy ? `<div class="warnline">⚠ 畫面上目前填的內容會被覆蓋</div>` : ""}
       <div class="foot"><button class="btn" data-how="">取消</button></div>
@@ -1675,7 +1692,9 @@ async function xlsxCells(bytes){
   return {sheets:out, locked};
 }
 const sameNum = (a, b) => a === b || (a !== "" && b !== "" && !isNaN(a) && !isNaN(b) && Math.abs(a - b) < 1e-9);
-$("b-check").onclick = () => pickFile($("f-check"), "zip 或需求表 Excel",
+// 側欄每次重畫，按鈕會換新，所以用事件委派
+document.addEventListener("click", e => { if (e.target.closest("[data-mtcheck]")) mtCheck(); });
+const mtCheck = () => pickFile($("f-check"), "zip 或需求表 Excel",
   {"application/zip":[".zip"], [XLSX_MIME]:[".xlsx"]}, checkFile);
 $("f-check").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) checkFile(f); };
 async function checkFile(f){
