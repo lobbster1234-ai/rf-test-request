@@ -229,7 +229,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
     <div class="row">
       <button class="btn" id="b-open" title="開啟草稿、舊版或別的專案檔案">匯入</button>
       <button class="btn" id="b-save" title="填到一半先存成檔案，之後按「匯入」選這個檔案接著填（不用填完、不會改版次）">存草稿</button>
-      <button class="btn primary" id="b-export" title="到總覽頁下載需求表 Excel 或儀器檔案">匯出</button>
+      <button class="btn primary" id="b-export" title="必填都填好就直接下載 MT 需求表 Excel，並到總覽頁（儀器檔案也在那裡下載）">匯出</button>
       <span class="sep"></span>
       <button class="btn" id="b-tpl" title="重新填回範本">重填範本</button>
       <button class="btn" id="b-clear">清空</button>
@@ -743,6 +743,8 @@ function renderOverview(){
   const o = buildOutput();
   $("main").innerHTML = `
     <div class="page-h"><h2>總覽／匯出</h2><p>${esc(state.meta.project||"（未填 Project）")} · ${esc(state.meta.solution||"（未選 Solution）")} · ${BAND_KEYS.join("/")} · ${esc(state.meta.rev)} · ${esc(state.meta.rd||"（未填填寫人）")}</p></div>
+    <div class="req-hint" id="req-hint" hidden></div>
+    ${errs.length?`<div class="step" style="border-color:#f1c2c2"><div class="step-t"><h3 style="color:var(--err)">還有 ${errs.length} 個問題</h3></div><ul class="errlist">${errs.map(e=>`<li>${e}</li>`).join("")}</ul></div>`:""}
     <div class="step"><div class="step-t"><h3>版本紀錄（需求表 Cover）</h3></div>
       <div class="tbl-wrap"><table><thead><tr><th class="nw">Rev</th><th class="nw">Date</th><th>Change List</th><th class="nw">Issue by</th></tr></thead><tbody>
         ${(state.meta.history || []).map(h=>`<tr><td class="nw">${esc(h.rev)}</td><td class="nw">${esc(h.date)}</td><td>${esc(h.change)}</td><td class="nw">${esc(h.rd)}</td></tr>`).join("")}
@@ -750,10 +752,8 @@ function renderOverview(){
           <td>${state.meta.fromOld ? `<input id="m-change" class="chg" placeholder="本次修改內容（必填）" value="${esc(state.meta.change || "")}">` : "Initial release"}</td>
           <td class="nw">${esc(state.meta.rd || "")}</td></tr>
       </tbody></table></div></div>
-    ${errs.length?`<div class="step" style="border-color:#f1c2c2"><div class="step-t"><h3 style="color:var(--err)">還有 ${errs.length} 個問題</h3></div><ul class="errlist">${errs.map(e=>`<li>${e}</li>`).join("")}</ul></div>`:""}
     <div class="step"><div class="tbl-wrap"><table>
       <thead><tr><th>測項</th><th class="nw">條件</th><th>規格</th><th class="nw">頻道</th><th class="nw">點數</th></tr></thead><tbody>${rows}</tbody></table></div></div>
-    <div class="req-hint" id="req-hint" hidden></div>
     <div class="step xl-only">
       <div><h3 style="margin:0 0 2px;font-size:15px">MT 需求表</h3><div class="sm" style="color:var(--muted)">只下載需求表 Excel（<b class="mono">${esc(packName())}_需求表.xlsx</b>），MT 可以直接拿這個檔案到「檢查需求表」比對</div></div>
       <button class="btn primary big" data-xlsx>生成 MT 需求表 Excel</button>
@@ -1479,8 +1479,6 @@ async function jsonFromZip(buf){
   if (!f) throw new Error("壓縮檔裡找不到 _RFreq.json");
   return new TextDecoder().decode(await f.read());
 }
-// R0A → R0B；最後一碼不是 A～Y 就維持原樣讓 RD 自己改
-const nextRev = r => /^(.*?)([A-Y])$/.test(r || "") ? r.slice(0, -1) + String.fromCharCode(r.charCodeAt(r.length - 1) + 1) : (r || "");
 // 檔案裡的表單狀態逐欄檢查後才放回來（只收認得的欄位、合法的 Mode／Rate／頻道）
 // 10/30～11/6 的檔案 Power 存的是上下限（dBm），開啟時換回 Target 加減的誤差
 const OLD_PWR = {cal:["pmin","pmax","lo","hi"], tx:["pwmin","pwmax","pwlo","pwhi"]};
@@ -1496,7 +1494,7 @@ function oldPower(pid, x){
   }
   v[mn] = String(sub(v[lo], v.target) ?? ""); v[mx] = String(sub(v[hi], v.target) ?? "");
 }
-// how：rev＝改版（版次 +1、上一版接到版本紀錄）／copy＝複製成新專案（只留測項）／draft＝暫存草稿（原樣還原）
+// how：rev＝修改需求（版次不自動改、RD 自己決定；上一版接到版本紀錄）／copy＝複製成新專案（只留測項）／draft＝暫存草稿（原樣還原）
 function restoreDraft(dr, how = "rev"){
   // 天線數：檔案有記就照記的；舊檔沒有就看勾到第幾個 Chain，至少 4
   const used = Object.values(dr.sec || {}).map(x => Array.isArray(x?.chains) ? x.chains.lastIndexOf(true) + 1 : 0);
@@ -1536,7 +1534,7 @@ function restoreDraft(dr, how = "rev"){
     ? [...m.history.map(h => ({rev:str(h?.rev), date:str(h?.date), change:str(h?.change), rd:str(h?.rd)})),
        {rev:str(m.rev), date:str(m.date), change:m.fromOld ? str(m.change).trim() : "Initial release", rd:str(m.rd)}]
     : [];
-  st.meta = {project:str(m.project), rd:str(m.rd), solution, rev:nextRev(str(m.rev)), date:today(), history, change:"", fromOld:true};
+  st.meta = {project:str(m.project), rd:str(m.rd), solution, rev:str(m.rev), date:today(), history, change:"", fromOld:true};
   return {st, oldRev:String(m.rev ?? "")};
 }
 // 舊版檔案（沒有存表單原始狀態）：從測試點清單倒推回表單，猜不準的地方回傳提醒
@@ -1648,7 +1646,7 @@ function askHow(o, busy){
     $("modal").innerHTML = `<div class="modal-bg" data-bg><div class="modal" role="dialog" aria-modal="true">
       <h3>匯入 ${esc(proj)} ${esc(rev)}</h3>
       <p class="sub">要怎麼使用這個檔案？</p>
-      <button class="choice" data-how="rev"><b>修改需求</b><span>修改這個專案的 spec、頻道等設定，出新版本：${esc(rev || "—")} → ${esc(nextRev(rev) || "—")}，下載前要填本次修改內容（Change List）</span></button>
+      <button class="choice" data-how="rev"><b>修改需求</b><span>修改這個專案的 spec、頻道等設定，下載前要填修改內容</span></button>
       <button class="choice" data-how="copy"><b>複製成新專案</b><span>只沿用測項設定；Project、RD 填寫人、版本紀錄都清空，版次從 R0A 開始</span></button>
       ${busy ? `<div class="warnline">⚠ 畫面上目前填的內容會被覆蓋</div>` : ""}
       <div class="foot"><button class="btn" data-how="">取消</button></div>
@@ -1663,10 +1661,15 @@ function askHow(o, busy){
 const DRAFT_SCHEMA = "rf-requirement-draft/1";
 $("b-save").onclick = () => {
   const o = {schema:DRAFT_SCHEMA, saved_at:new Date().toISOString(), draft:{meta:state.meta, sec:state.sec, ant:ANT}};
-  download(`${packName()}_暫存.json`, JSON.stringify(o, null, 2), "application/json");
+  download(`${packName()}_草稿.json`, JSON.stringify(o, null, 2), "application/json");
 };
-// 匯出：到總覽頁（下載按鈕都在那裡）
-$("b-export").onclick = () => { cur = "overview"; renderSide(); renderMain(); window.scrollTo({top:0}); };
+// 匯出：必填都填、測項沒有問題、有選頻道 → 直接下載 MT 需求表；不管有沒有下載都到總覽頁（缺什麼在那裡標出來）
+$("b-export").onclick = () => {
+  const ok = !metaErrs().length && !PAGES.some(p => validate(p).errs.length);
+  const o = ok ? buildOutput() : null;
+  cur = "overview"; renderSide(); renderMain(); window.scrollTo({top:0});
+  if (o && o.rows.length) download(`${packName()}_需求表.xlsx`, buildXlsx(o), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+};
 
 /* ---------- 檢查需求表（MT 用）：用 JSON（zip 裡的、或 Excel 裡藏的）重新產生一份需求表，跟 Excel 逐格比對 ---------- */
 // 讀 xlsx 每個工作表的儲存格：{工作表名: {A1: 值}}；Excel 另存過會改用 sharedStrings，一樣讀得到
